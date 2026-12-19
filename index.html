@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ride Cam MK1</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--or:#ff8a00;--ye:#ffcc33;--rd:#ff3b1f;--bg:#000;--pn:rgba(10,10,12,.92)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:500 16px "Chakra Petch",Arial,sans-serif;user-select:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000}
+button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:pointer}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 70% 120%,#4a1d00 0,#000 60%);z-index:20;padding:20px}
+#gate .box{text-align:center;max-width:520px}
+#gate h1{font:italic 46px/1 "Russo One",Arial,sans-serif;letter-spacing:1px;text-shadow:0 0 18px rgba(255,138,0,.7)}
+#gate h1 b{color:var(--or);font-weight:400}
+#gate p{margin-top:12px;color:#ddd}
+#gate .sm{font-size:13px;color:#999}
+#go{margin-top:24px;padding:16px 56px;font:italic 26px "Russo One",Arial,sans-serif;background:var(--or);color:#000;border:0;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+#go:active{background:var(--ye)}
+</style>
+<div id="gate"><div class="box">
+  <h1>RIDE CAM <b>MK1</b></h1>
+  <p>Video + live HUD: speed, lean, timer, distance, G, heading</p>
+  <button id="go">START</button>
+  <p class="sm">Allow camera, location and motion. Hold the phone sideways.</p>
+</div></div>
+
+<style>
+#ctl{position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;align-items:center;z-index:5;transition:opacity .4s}
+#ctl.dim{opacity:.28}
+#ctl button{width:58px;height:40px;background:rgba(0,0,0,.55);border:1.5px solid var(--or);font-size:12px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#rec{width:70px!important;height:70px!important;border-radius:50%;clip-path:none!important;border:4px solid #fff!important;background:var(--rd)!important;box-shadow:0 0 16px rgba(255,59,31,.7)}
+#rec.on{border-radius:14px;background:#fff!important;border-color:var(--rd)!important;animation:pulse 1s infinite alternate}
+#rec.arm{background:var(--ye)!important;border-color:#fff!important;animation:pulse .4s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 28px rgba(255,59,31,1)}}
+#turn{position:fixed;inset:0;display:none;place-items:center;background:#000;z-index:15;font:italic 26px "Russo One",Arial,sans-serif;color:var(--or);text-align:center;padding:30px}
+@media (orientation:portrait){#turn.live{display:grid}}
+#toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,30px);opacity:0;background:rgba(0,0,0,.8);border-left:4px solid var(--or);padding:10px 16px;z-index:30;transition:.3s;max-width:80vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="ctl" class="hide">
+  <button id="rec" aria-label="Record"></button>
+  <button id="zero">ZERO</button>
+  <button id="cam">CAM</button>
+  <button id="menu">MENU</button>
+</div>
+<div id="turn" class="">TURN PHONE SIDEWAYS</div>
+<div id="toast"></div>
+
+<style>
+.panel{position:fixed;inset:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:var(--pn);border:2px solid var(--or);z-index:10;overflow:auto;padding:18px 22px}
+.panel h2{font:italic 30px "Russo One",Arial,sans-serif;color:var(--or);text-shadow:0 0 12px rgba(255,138,0,.5)}
+.panel h3{font:italic 18px "Russo One",Arial,sans-serif;margin:18px 0 8px;color:var(--ye)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #333;padding:8px 0}
+.row select{background:#111;border:1px solid var(--or);padding:8px 10px;min-height:44px;font-size:16px}
+.x{position:sticky;top:0;float:right;background:var(--or);color:#000;border:0;padding:10px 18px;font:italic 18px "Russo One",Arial,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.st{background:#111;border-left:4px solid var(--or);padding:10px 12px}
+.st span{display:block;font-size:13px;color:var(--or)}
+.st b{font:italic 28px "Russo One",Arial,sans-serif}
+.st small{font-size:14px;color:#aaa}
+.clip{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #333}
+.clip a,.clip button{background:var(--or);color:#000;border:0;padding:8px 14px;text-decoration:none;font-weight:700}
+.hist{font-size:14px;color:#ccc;padding:6px 0;border-bottom:1px solid #222}
+.note{font-size:13px;color:#999;margin-top:10px}
+</style>
+<div id="sheet" class="panel hide">
+  <button class="x" id="sx">CLOSE</button>
+  <h2>SETTINGS</h2>
+  <div class="row"><label for="s_res">Video quality</label><select id="s_res"><option value="720">720p (smooth)</option><option value="1080">1080p (sharp)</option></select></div>
+  <div class="row"><label for="s_bit">Bitrate</label><select id="s_bit"><option value="4">4 Mbps</option><option value="6">6 Mbps</option><option value="10">10 Mbps</option><option value="16">16 Mbps</option></select></div>
+  <div class="row"><label for="s_seg">Save a clip every</label><select id="s_seg"><option value="3">3 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
+  <div class="row"><label for="s_aud">Sound</label><select id="s_aud"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_burn">HUD in video</label><select id="s_burn"><option value="1">Yes (HUD burned in)</option><option value="0">No (clean video)</option></select></div>
+  <div class="row"><label for="s_stamp">Body cam date stamp</label><select id="s_stamp"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_hst">HUD style</label><select id="s_hst"><option value="1">Tactical (targeting cam)</option><option value="0">Racer (arcade)</option></select></div>
+  <div class="row"><label for="s_look">Video look</label><select id="s_look"><option value="0">Normal colour</option><option value="1">White hot (mono)</option><option value="2">Black hot (inverted)</option><option value="3">Thermal colour</option></select></div>
+  <div class="row"><label for="s_hcol">HUD colour</label><select id="s_hcol"><option value="0">White</option><option value="1">Amber</option><option value="2">Green</option></select></div>
+  <div class="row"><label for="s_voice">Voice guide</label><select id="s_voice"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_exp">Exposure</label><select id="s_exp"><option value="1">Smart (road + sky balance)</option><option value="0">Phone auto only</option></select></div>
+  <div class="row"><label for="s_inv">Lean direction</label><select id="s_inv"><option value="0">Normal</option><option value="1">Flip L / R</option></select></div>
+  <p class="note">Change quality and sound only when you are not recording.</p>
+  <h3>RIDE HISTORY</h3>
+  <div id="hist"></div>
+</div>
+
+<div id="res" class="panel hide">
+  <button class="x" id="rx">NEW RIDE</button>
+  <h2>RIDE COMPLETE</h2>
+  <div class="grid" id="rgrid"></div>
+  <h3>VIDEO CLIPS</h3>
+  <div id="clips"></div>
+  <p class="note">Clips save to Downloads. If Chrome asks "allow multiple downloads", tap Allow.</p>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),cx=cv.getContext('2d',{alpha:false});
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');
+const DEF={res:720,bit:6,seg:5,aud:1,burn:1,stamp:1,inv:0,exp:1,voice:1,hst:1,look:1,hcol:0};
+let S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rcmk1.set')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('rcmk1.set',JSON.stringify(S))}catch(e){}};
+
+const st={v:0,speed:0,ds:0,lean:0,dl:0,raw:0,maxL:0,maxR:0,top:0,dist:0,mov:0,t0:0,el:0,rec:false,
+  g:0,gMax:0,gMin:0,hdg:null,alt:null,acc:null,zeroT:null,armed:false,b060:null,flash:0,flashTxt:'',cd:'',lastData:0,lat:null,lon:null,warned:false,vt:-1,vtT:0,keyOk:false};
+let W=1280,H=720,k=1,camStream=null,micTrack=null,cams=[],camIdx=-1,wake=null,haveAcc=false,gpsYaw=null,started=false;
+
+function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)}
+function size(){H=+S.res;W=Math.round(H*16/9);cv.width=W;cv.height=H;k=H/720}
+size();
+
+/* ---------- camera + mic ---------- */
+async function startCam(){
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());
+  const v={width:{ideal:W},height:{ideal:H},frameRate:{ideal:30}};
+  if(cams[camIdx])v.deviceId={exact:cams[camIdx].deviceId};else v.facingMode={ideal:'environment'};
+  camStream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});
+  vid.srcObject=camStream;await vid.play().catch(()=>{});
+  await camTune();
+}
+/* ---------- smart exposure ---------- */
+let caps={},evCur=0,gain=1;
+const sm=document.createElement('canvas');sm.width=64;sm.height=36;const sx=sm.getContext('2d',{willReadFrequently:true});
+async function camTune(){
+  const t=camStream&&camStream.getVideoTracks()[0];if(!t)return;
+  try{caps=t.getCapabilities?t.getCapabilities():{}}catch(e){caps={}}
+  const adv={};
+  for(const m of['exposureMode','whiteBalanceMode','focusMode'])if(caps[m]&&caps[m].includes('continuous'))adv[m]='continuous';
+  const c=caps.exposureCompensation;if(c&&c.max>c.min)adv.exposureCompensation=0;
+  try{if(Object.keys(adv).length)await t.applyConstraints({advanced:[adv]})}catch(e){}
+  evCur=0;gain=1;
+}
+function meter(){
+  if(!+S.exp||!camStream||vid.readyState<2){gain=1;return}
+  // middle band only: no sky at top, no tank at bottom
+  sx.drawImage(vid,0,0,64,36);const d=sx.getImageData(0,9,64,18).data,n=d.length/4;
+  let sum=0,hi=0,lo=0;
+  for(let i=0;i<d.length;i+=4){const y=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;sum+=y;if(y>.96)hi++;if(y<.04)lo++}
+  const m=sum/n,hp=hi/n,lp=lo/n;
+  let err=.46-m;
+  if(hp>.06)err=Math.min(err,-.06);          // protect bright sky / headlights
+  if(lp>.30&&hp<.02)err=Math.max(err,.06);   // lift dark tunnels / shade
+  const c=caps.exposureCompensation,t=camStream.getVideoTracks()[0];
+  if(c&&c.max>c.min){
+    if(Math.abs(err)>.04){
+      const step=c.step||.1;let nv=evCur+Math.sign(err)*Math.max(step,Math.min(.6,Math.abs(err)*3));
+      nv=Math.max(c.min,Math.min(c.max,Math.round(nv/step)*step));
+      if(Math.abs(nv-evCur)>1e-6){evCur=nv;t.applyConstraints({advanced:[{exposureCompensation:nv}]}).catch(()=>{})}
+    }
+  }else{ // phone gives no EV control: brighten or darken the picture in the app
+    let tg=Math.max(.75,Math.min(1.5,.46/Math.max(m,.05)));
+    if(hp>.06)tg=Math.min(tg,1);
+    gain+=(tg-gain)*.3;
+  }
+}
+setInterval(meter,400);
+const aeTxt=()=>!+S.exp?'':caps.exposureCompensation?'   AE '+(evCur>=0?'+':'')+evCur.toFixed(1):'   AE x'+gain.toFixed(2);
+async function findCams(){
+  try{
+    const d=await navigator.mediaDevices.enumerateDevices();
+    cams=d.filter(x=>x.kind==='videoinput');
+    const id=camStream&&camStream.getVideoTracks()[0].getSettings().deviceId;
+    camIdx=cams.findIndex(c=>c.deviceId===id);
+  }catch(e){}
+}
+async function startMic(){
+  if(micTrack||!+S.aud)return;
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:true}});micTrack=s.getAudioTracks()[0]}
+  catch(e){toast('Mic blocked: video will have no sound')}
+}
+function stopMic(){if(micTrack){micTrack.stop();micTrack=null}}
+
+/* ---------- motion: lean + G ---------- */
+let up=null,lastM=0,gF=0;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function onMotion(e){
+  const G=e.accelerationIncludingGravity;if(!G||G.x==null)return;
+  const now=performance.now(),dt=lastM?Math.min((now-lastM)/1000,.1):0;lastM=now;if(!dt)return;
+  const gv=[G.x,G.y,G.z];
+  if(!up)up=gv;else{const a=1-Math.exp(-dt/2.5);up=up.map((v,i)=>v+(gv[i]-v)*a)}
+  const n=Math.hypot(...up)||1,u=up.map(v=>v/n);
+  // forward = direction the back camera looks (-z), made level
+  let f=[u[2]*u[0],u[2]*u[1],-1+u[2]*u[2]];const fn=Math.hypot(...f)||1;f=f.map(v=>v/fn);
+  const R=e.rotationRate;let rr=0,yaw=gpsYaw;
+  if(R&&R.alpha!=null){const w=[R.beta||0,R.gamma||0,R.alpha||0].map(x=>x*Math.PI/180);rr=dot(w,f)*180/Math.PI;yaw=dot(w,u)}
+  // physics lean: tan(lean)=v*yawRate/g ; gyro roll gives fast detail
+  let target=0;
+  if(st.v>2&&yaw!=null)target=Math.atan(st.v*(-yaw)/9.81)*180/Math.PI;
+  let L=st.raw+rr*dt;
+  const tau=st.v>2?1.2:.4;
+  L+=(target-L)*(1-Math.exp(-dt/tau));
+  st.raw=Math.max(-70,Math.min(70,L));
+  st.lean=st.raw*(+S.inv?-1:1);
+  const A=e.acceleration;
+  if(A&&A.x!=null){haveAcc=true;const fg=dot([A.x,A.y,A.z],f)/9.81;gF+=(fg-gF)*(1-Math.exp(-dt/.35));st.g=gF}
+  if(st.rec&&st.speed>10){
+    if(st.lean<0)st.maxL=Math.max(st.maxL,-st.lean);else st.maxR=Math.max(st.maxR,st.lean);
+    st.gMax=Math.max(st.gMax,st.g);st.gMin=Math.min(st.gMin,st.g);
+  }
+}
+function zero(q){st.raw=0;st.lean=0;st.dl=0;up=null;if(!q)toast('Lean set to 0. Keep the bike upright.')}
+
+/* ---------- GPS: speed, distance, heading ---------- */
+let lastP=null,lastD=null,lastH=null;
+function hav(a,b){const R=6371e3,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;
+  const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function onPos(p){
+  const c=p.coords,fx={lat:c.latitude,lon:c.longitude,t:p.timestamp};
+  st.acc=c.accuracy;st.lat=c.latitude;st.lon=c.longitude;
+  let sp=(c.speed!=null&&!isNaN(c.speed))?c.speed:null;
+  if(lastP){const dt=(fx.t-lastP.t)/1000;if(dt>0){
+    if(sp==null)sp=hav(lastP,fx)/dt;
+    if(!haveAcc){const gg=((sp||0)-st.v)/dt/9.81;st.g+=(gg-st.g)*.5;
+      if(st.rec&&st.speed>10){st.gMax=Math.max(st.gMax,st.g);st.gMin=Math.min(st.gMin,st.g)}}
+  }}
+  lastP=fx;sp=Math.max(0,sp||0);
+  st.v=sp;st.speed=sp*3.6;
+  if(c.altitude!=null)st.alt=c.altitude;
+  if(c.heading!=null&&!isNaN(c.heading)&&sp>2){
+    if(lastH){const dt=(fx.t-lastH.t)/1000;let dh=c.heading-lastH.h;dh=((dh+540)%360)-180;if(dt>0&&dt<3)gpsYaw=-dh*Math.PI/180/dt}
+    lastH={h:c.heading,t:fx.t};st.hdg=c.heading;
+  }else gpsYaw=0;
+  if(st.rec&&c.accuracy<=35){
+    if(lastD){const d=hav(lastD,fx),dt=(fx.t-lastD.t)/1000;if(sp>.7&&d<(sp+5)*dt+15){st.dist+=d;st.mov+=dt}}
+    lastD=fx;
+  }
+  if(st.rec)st.top=Math.max(st.top,st.speed);
+  // 0-60 launch timer
+  const kmh=st.speed;
+  if(kmh<3){st.zeroT=fx.t;st.armed=true}
+  else if(st.armed&&st.zeroT){
+    const s=(fx.t-st.zeroT)/1000;
+    if(s>30)st.armed=false;
+    else if(kmh>=60){st.armed=false;if(st.rec&&(st.b060==null||s<st.b060))st.b060=s;
+      st.flash=performance.now()+4000;st.flashTxt='0-60  '+s.toFixed(1)+' S'}
+  }
+}
+
+/* ---------- video looks (WebGL) ---------- */
+let gl=null,glc=null,gU={};
+function glInit(){
+  try{
+    glc=document.createElement('canvas');gl=glc.getContext('webgl',{antialias:false,premultipliedAlpha:false});if(!gl)return;
+    const vs='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+    const fs=`precision mediump float;varying vec2 v;uniform sampler2D t;uniform float m,g,tm;uniform vec2 sc,of;
+float h(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+vec3 pal(float x){vec3 a=vec3(.02,.02,.15),b=vec3(.1,.2,.95),c=vec3(.1,.85,.25),d=vec3(1.,.9,.1),e=vec3(1.,.15,.05);
+ if(x<.25)return mix(a,b,x/.25);if(x<.5)return mix(b,c,(x-.25)/.25);if(x<.75)return mix(c,d,(x-.5)/.25);return mix(d,e,(x-.75)/.25);}
+void main(){vec3 c=texture2D(t,of+v*sc).rgb*g;float y=dot(c,vec3(.299,.587,.114));vec3 o=c;
+ if(m>.5&&m<1.5)o=vec3(smoothstep(.04,.96,y));
+ else if(m>1.5&&m<2.5)o=vec3(1.-smoothstep(.04,.96,y));
+ else if(m>2.5)o=pal(smoothstep(.06,.94,y));
+ if(m>.5){o+=(h(v*vec2(1280.,720.)+tm)-.5)*.07;float d=distance(v,vec2(.5));o*=1.-.6*d*d;}
+ gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
+    const sh=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+    const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+    for(const [a,b2] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b2);
+    for(const n of['m','g','tm','sc','of'])gU[n]=gl.getUniformLocation(pr,n);
+  }catch(e){gl=null}
+}
+glInit();
+function drawVideo(now){
+  const vw=vid.videoWidth,vh=vid.videoHeight,look=+S.look;
+  if(gl&&(look||Math.abs(gain-1)>.02)){
+    try{
+      if(glc.width!==W||glc.height!==H){glc.width=W;glc.height=H;gl.viewport(0,0,W,H)}
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,vid);
+      const va=vw/vh,ca=W/H;let sc=[1,1];if(va>ca)sc=[ca/va,1];else sc=[1,va/ca];
+      gl.uniform1f(gU.m,look);gl.uniform1f(gU.g,gain);gl.uniform1f(gU.tm,(now%1000)/7);
+      gl.uniform2f(gU.sc,sc[0],sc[1]);gl.uniform2f(gU.of,(1-sc[0])/2,(1-sc[1])/2);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);cx.drawImage(glc,0,0);return;
+    }catch(e){gl=null}
+  }
+  const s2=Math.max(W/vw,H/vh),dw=vw*s2,dh=vh*s2;
+  if(look)cx.filter=look===2?'grayscale(1) invert(1) contrast(1.3)':'grayscale(1) contrast(1.3)';
+  else if(Math.abs(gain-1)>.02)cx.filter='brightness('+gain.toFixed(2)+')';
+  cx.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);cx.filter='none';
+}
+
+/* ---------- HUD drawing ---------- */
+const OR='#ff8a00',YE='#ffcc33',RD='#ff3b1f',SH='rgba(255,120,0,.9)';
+const F1=s=>`italic ${s*k}px "Russo One","Arial Black",sans-serif`;
+const F2=s=>`italic 700 ${s*k}px "Chakra Petch",Arial,sans-serif`;
+function T(s,x,y,font,col='#fff',al='left',bl='alphabetic',glow=0){
+  cx.font=font;cx.textAlign=al;cx.textBaseline=bl;cx.fillStyle=col;
+  cx.shadowColor=glow?SH:'rgba(0,0,0,.85)';cx.shadowBlur=(glow||5)*k;cx.fillText(s,x,y);cx.shadowBlur=0;
+}
+function panel(x,y,w,h){
+  const s=14*k;cx.beginPath();cx.moveTo(x+s,y);cx.lineTo(x+w,y);cx.lineTo(x+w-s,y+h);cx.lineTo(x,y+h);cx.closePath();
+  cx.fillStyle='rgba(0,0,0,.42)';cx.fill();
+  cx.strokeStyle=OR;cx.lineWidth=3*k;cx.beginPath();cx.moveTo(x+s,y);cx.lineTo(x,y+h);cx.stroke();
+}
+const pad=n=>String(n).padStart(2,'0');
+function fmtT(ms){const t=Math.max(0,ms)/1000,h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=Math.floor(t%60);return (h?h+':'+pad(m):pad(m))+':'+pad(s)}
+const dir=h=>h==null?'--':['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8];
+
+function speedo(){
+  const r=118*k,X=W-40*k-r,Y=H-36*k-r*.8,a0=Math.PI*.75,sw=Math.PI*1.5,max=200;
+  cx.beginPath();cx.arc(X,Y,r+12*k,0,Math.PI*2);cx.fillStyle='rgba(0,0,0,.38)';cx.fill();
+  for(let s=0;s<=max;s+=10){
+    const a=a0+sw*s/max,big=s%20===0,r1=r-(big?16:9)*k;
+    cx.strokeStyle=s>=160?RD:'rgba(255,255,255,.85)';cx.lineWidth=(big?3:1.5)*k;
+    cx.beginPath();cx.moveTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1);cx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);cx.stroke();
+    if(s%40===0)T(String(s),X+Math.cos(a)*(r-32*k),Y+Math.sin(a)*(r-32*k),F2(15),'rgba(255,255,255,.85)','center','middle');
+  }
+  const f=Math.min(st.ds,max)/max;
+  if(f>0.002){
+    const gr=cx.createLinearGradient(X-r,0,X+r,0);gr.addColorStop(0,YE);gr.addColorStop(.6,OR);gr.addColorStop(1,RD);
+    cx.strokeStyle=gr;cx.lineWidth=7*k;cx.shadowColor=SH;cx.shadowBlur=16*k;
+    cx.beginPath();cx.arc(X,Y,r+5*k,a0,a0+sw*f);cx.stroke();cx.shadowBlur=0;
+  }
+  const na=a0+sw*f;
+  cx.strokeStyle=OR;cx.lineWidth=4*k;cx.lineCap='round';cx.shadowColor=SH;cx.shadowBlur=10*k;
+  cx.beginPath();cx.moveTo(X-Math.cos(na)*14*k,Y-Math.sin(na)*14*k);cx.lineTo(X+Math.cos(na)*(r-18*k),Y+Math.sin(na)*(r-18*k));cx.stroke();
+  cx.shadowBlur=0;cx.lineCap='butt';
+  cx.beginPath();cx.arc(X,Y,8*k,0,Math.PI*2);cx.fillStyle='#111';cx.fill();cx.strokeStyle=OR;cx.lineWidth=2*k;cx.stroke();
+  T(String(Math.round(st.ds)),X+4*k,Y+r*.55,F1(64),'#fff','center','alphabetic',14);
+  T('KM/H',X-8*k,Y+r*.55+26*k,F2(16),OR,'right');
+  T('TOP '+Math.round(st.top),X+8*k,Y+r*.55+26*k,F2(16),YE,'left');
+}
+
+function leanMeter(){
+  const X=170*k,Y=H-100*k,r=108*k,lean=st.dl,deg=Math.PI/180;
+  cx.beginPath();cx.arc(X,Y,r+14*k,Math.PI,0);cx.closePath();cx.fillStyle='rgba(0,0,0,.38)';cx.fill();
+  for(let d=-60;d<=60;d+=15){
+    const a=-Math.PI/2+d*deg,big=d%30===0,r1=r-(big?16:9)*k;
+    cx.strokeStyle=Math.abs(d)>=45?RD:'rgba(255,255,255,.85)';cx.lineWidth=(big?3:1.5)*k;
+    cx.beginPath();cx.moveTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1);cx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);cx.stroke();
+  }
+  // max markers
+  const mk=(d,c)=>{const a=-Math.PI/2+d*deg,px=X+Math.cos(a)*(r+9*k),py=Y+Math.sin(a)*(r+9*k);
+    cx.save();cx.translate(px,py);cx.rotate(a+Math.PI/2);cx.fillStyle=c;cx.beginPath();cx.moveTo(0,6*k);cx.lineTo(-6*k,-5*k);cx.lineTo(6*k,-5*k);cx.closePath();cx.fill();cx.restore()};
+  if(st.maxL)mk(-st.maxL,YE);if(st.maxR)mk(st.maxR,YE);
+  // live arc
+  if(Math.abs(lean)>.5){
+    cx.strokeStyle=Math.abs(lean)>=45?RD:OR;cx.lineWidth=7*k;cx.shadowColor=SH;cx.shadowBlur=14*k;
+    cx.beginPath();const a=-Math.PI/2,b=-Math.PI/2+lean*deg;cx.arc(X,Y,r+3*k,Math.min(a,b),Math.max(a,b));cx.stroke();cx.shadowBlur=0;
+  }
+  // bike + rider marker
+  cx.save();cx.translate(X,Y);cx.rotate(lean*deg);
+  cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.8)';cx.shadowBlur=6*k;
+  cx.fillRect(-4*k,-(r-30*k),8*k,r-30*k);
+  cx.beginPath();cx.arc(0,-(r-24*k),9*k,0,Math.PI*2);cx.fillStyle=OR;cx.fill();
+  cx.restore();cx.shadowBlur=0;
+  const side=lean<-1?'L ':lean>1?'R ':'';
+  T(side+Math.round(Math.abs(lean))+'°',X,Y+44*k,F1(40),'#fff','center','alphabetic',12);
+  T('MAX  L '+Math.round(st.maxL)+'°   R '+Math.round(st.maxR)+'°',X,Y+72*k,F2(16),YE,'center');
+}
+
+function topLeft(now){
+  panel(20*k,18*k,290*k,100*k);
+  const blink=st.rec&&Math.floor(now/500)%2===0;
+  if(st.rec){cx.beginPath();cx.arc(48*k,42*k,8*k,0,Math.PI*2);cx.fillStyle=blink?RD:'rgba(255,59,31,.35)';cx.fill();
+    T('REC',64*k,49*k,F2(18),RD)}
+  else T('READY',40*k,49*k,F2(18),'#bbb');
+  T(fmtT(st.el),34*k,100*k,F1(42),'#fff','left','alphabetic',10);
+  panel(20*k,126*k,220*k,58*k);
+  const dk=(st.dist/1000).toFixed(2);T(dk,36*k,168*k,F1(32),'#fff','left','alphabetic',8);
+  cx.font=F1(32);T('KM',36*k+cx.measureText(dk).width+8*k,168*k,F2(16),OR);
+}
+
+function topRight(){
+  const x=W-330*k,y=18*k;panel(x,y,310*k,156*k);
+  const avg=st.mov>5?st.dist/st.mov*3.6:0;
+  const gtxt=(st.g>=0?'+':'')+st.g.toFixed(2);
+  const gps=st.acc==null?'NO GPS':st.acc<=15?'GPS ±'+Math.round(st.acc)+'M':'GPS WEAK';
+  const cells=[['AVG',Math.round(avg)+'','km/h'],['G',gtxt,''],['HDG',dir(st.hdg),''],['ALT',st.alt==null?'--':Math.round(st.alt)+'','m'],
+    ['0-60',st.b060==null?'--':st.b060.toFixed(1),'s'],['',gps,'']];
+  cells.forEach((c,i)=>{
+    const cxp=x+30*k+(i%2)*148*k,cyp=y+44*k+Math.floor(i/2)*46*k;
+    if(c[0])T(c[0],cxp,cyp-18*k,F2(13),OR);
+    const col=c[0]===''?(st.acc!=null&&st.acc<=15?'#9f9':RD):'#fff';
+    T(c[1],cxp,cyp+6*k,c[0]===''?F2(15):F1(24),col);
+    if(c[2]){cx.font=F1(24);const w=cx.measureText(c[1]).width;T(c[2],cxp+w+6*k,cyp+6*k,F2(13),'#bbb')}
+  });
+}
+
+function stamp(now){
+  const d=new Date();
+  const s=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'  '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'   RIDE CAM MK1'+aeTxt();
+  T(s,W/2,34*k,F2(15),'rgba(255,255,255,.9)','center');
+}
+
+/* ---------- tactical (targeting cam) HUD ---------- */
+const MF=s=>`${s*k}px "Share Tech Mono","Courier New",monospace`;
+const HCOL=()=>['#f2f2f2','#ffb000','#7dff7a'][+S.hcol]||'#f2f2f2';
+function M(t,x,y,size,al='left',col){cx.font=MF(size);cx.textAlign=al;cx.textBaseline='alphabetic';
+  if(col!=='#000'){const sb=cx.shadowBlur;cx.shadowBlur=0;cx.lineWidth=3.2*k;cx.strokeStyle='rgba(0,0,0,.75)';cx.lineJoin='round';cx.strokeText(t,x,y);cx.shadowBlur=sb;cx.strokeStyle=HCOL();cx.lineWidth=1.6*k}
+  cx.fillStyle=col||HCOL();cx.fillText(t,x,y)}
+function L(x1,y1,x2,y2){cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
+function brk(x,y,dx,dy,len){L(x,y,x+dx*len,y);L(x,y,x,y+dy*len)}
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function dm(v,pos,neg,dd){if(v==null)return '--';const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return (v>=0?pos:neg)+' '+String(d).padStart(dd,'0')+'° '+m.toFixed(3).padStart(6,'0')+"'"}
+function drawTac(now){
+  const C=HCOL(),cxm=W/2,cym=H/2;
+  cx.save();cx.strokeStyle=C;cx.fillStyle=C;cx.lineWidth=1.6*k;cx.shadowColor='rgba(0,0,0,.9)';cx.shadowBlur=3*k;
+  const d=new Date(),tz=-d.getTimezoneOffset()/60;
+  // top left: date, time, mode
+  M(pad(d.getDate())+MON[d.getMonth()]+String(d.getFullYear()).slice(2),24*k,38*k,19);
+  M(pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),24*k,62*k,19);
+  M('UTC'+(tz>=0?'+':'')+tz,24*k,86*k,19);
+  M(+S.exp?'AUTO':'MAN',150*k,62*k,17);M(['NRM','WHT','BLK','THM'][+S.look],230*k,62*k,17);
+  M(aeTxt().trim()||'AE --',150*k,86*k,15);
+  // north arrow + lean ladder style left marker
+  // top centre: status box + ride timer
+  const lab=st.rec?'REC':arming?'ARM':'STBY',blink=st.rec&&Math.floor(now/600)%2===0;
+  cx.font=MF(20);const bw=cx.measureText(lab).width+16*k;
+  if(!blink){cx.fillRect(cxm-bw/2,20*k,bw,26*k);M(lab,cxm,40*k,20,'center','#000')}else{cx.strokeRect(cxm-bw/2,20*k,bw,26*k);M(lab,cxm,40*k,20,'center')}
+  M('T+ '+fmtT(st.el),cxm,70*k,18,'center');
+  if(now<st.flash)M(st.flashTxt,cxm,98*k,20,'center');
+  // top right: position + altitude
+  M(dm(st.lat,'N','S',2),W-24*k,38*k,19,'right');M(dm(st.lon,'E','W',3),W-24*k,62*k,19,'right');
+  M((st.alt==null?'--':Math.round(st.alt))+' M ALT',W-24*k,86*k,19,'right');
+  // target box corners
+  const bx=W*.2,by=H*.28,bx2=W*.8,by2=H*.72,bl=22*k;
+  brk(bx,by,1,1,bl);brk(bx2,by,-1,1,bl);brk(bx,by2,1,-1,bl);brk(bx2,by2,-1,-1,bl);
+  // crosshair: tilts with lean, fixed reference marks show level
+  cx.save();cx.translate(cxm,cym);cx.rotate(st.dl*Math.PI/180);
+  L(-150*k,0,-44*k,0);L(44*k,0,150*k,0);L(0,-110*k,0,-44*k);L(0,44*k,0,110*k);
+  const g=30*k,q=12*k;brk(-g,-g,1,0,q);L(-g,-g,-g,-g+q);brk(g,-g,-1,0,q);L(g,-g,g,-g+q);
+  L(-g,g,-g+q,g);L(-g,g,-g,g-q);L(g,g,g-q,g);L(g,g,g,g-q);
+  cx.restore();
+  L(cxm-176*k,cym,cxm-162*k,cym);L(cxm+162*k,cym,cxm+176*k,cym);
+  const lean=Math.round(Math.abs(st.dl));
+  M((st.dl<-1?'L ':st.dl>1?'R ':'')+lean+'°',cxm+184*k,cym+6*k,18);
+  // left: speed tape
+  const tx=70*k,top=cym-150*k,bot=cym+150*k,pp=3.6*k,spd=st.ds;
+  M('KM/H',tx,top-14*k,15,'center');
+  cx.save();cx.beginPath();cx.rect(0,top,tx+60*k,bot-top);cx.clip();
+  for(let v=Math.floor((spd-45)/5)*5;v<=spd+45;v+=5){if(v<0)continue;
+    const y=cym-(v-spd)*pp;L(tx,y,tx+(v%10===0?12:6)*k,y);if(v%10===0)M(String(v).padStart(2,'0')+'-',tx-4*k,y+5*k,15,'right')}
+  L(tx,top,tx,bot);cx.restore();
+  M('<',tx+16*k,cym+7*k,20);cx.font=MF(24);const sv=String(Math.round(spd));
+  cx.strokeRect(tx+30*k,cym-17*k,Math.max(54*k,cx.measureText(sv).width+14*k),32*k);M(sv,tx+37*k,cym+8*k,24);
+  // right: G scale (-1..+1)
+  const gx=W-130*k,gt=H*.28,gb=H*.66,gm=(gt+gb)/2,gs=(gb-gt)/2;
+  M('G',gx,gt-12*k,15,'center');L(gx,gt,gx,gb);
+  for(let i=-10;i<=10;i++){const y=gm-i/10*gs;L(gx-(i%5===0?12:6)*k,y,gx,y);if(i%5===0)M((i>0?'+':'')+(i/10).toFixed(1),gx-16*k,y+5*k,13,'right')}
+  const gy=gm-Math.max(-1,Math.min(1,st.g))*gs;
+  cx.beginPath();cx.moveTo(gx+4*k,gy);cx.lineTo(gx+16*k,gy-7*k);cx.lineTo(gx+16*k,gy+7*k);cx.closePath();cx.fill();
+  // bottom centre: heading tape
+  const hy=H-70*k,hw=180*k,hp=6*k,hd=st.hdg;
+  if(hd!=null){cx.save();cx.beginPath();cx.rect(cxm-hw,hy-30*k,hw*2,40*k);cx.clip();
+    for(let a=Math.floor((hd-35)/5)*5;a<=hd+35;a+=5){const x=cxm+(a-hd)*hp,aa=((a%360)+360)%360;L(x,hy,x,hy-(aa%10===0?10:5)*k);
+      if(aa%10===0)M(String(aa/10).padStart(2,'0'),x,hy-16*k,16,'center')}
+    cx.restore()}
+  else M('-- NO HDG --',cxm,hy-14*k,15,'center');
+  cx.beginPath();cx.moveTo(cxm,hy+4*k);cx.lineTo(cxm-6*k,hy+16*k);cx.lineTo(cxm+6*k,hy+16*k);cx.closePath();cx.fill();
+  M((hd==null?'---':String(Math.round(hd)%360).padStart(3,'0'))+'°T',cxm,H-22*k,19,'center');
+  // bottom left: ride block
+  const lx=24*k;let ly=H-150*k;
+  ['RIDE','T    '+fmtT(st.el),'DST  '+(st.dist/1000).toFixed(2)+' KM','AVG  '+Math.round(st.mov>5?st.dist/st.mov*3.6:0)+' KMH','TOP  '+Math.round(st.top)+' KMH']
+    .forEach((t,i)=>M(t,lx,ly+i*26*k,i?18:17));
+  // bottom right: bike block
+  const rx=W-250*k;ly=H-176*k;
+  const gps=st.acc==null?'NO FIX':st.acc<=15?'±'+Math.round(st.acc)+' M':'WEAK';
+  ['BIKE','SPD  '+Math.round(spd)+' KMH','LEAN '+(st.dl<-1?'L':st.dl>1?'R':'')+lean+'°','MAX  L'+Math.round(st.maxL)+'° R'+Math.round(st.maxR)+'°',
+   'G    '+(st.g>=0?'+':'')+st.g.toFixed(2),'0-60 '+(st.b060==null?'--':st.b060.toFixed(1)+' S'),'GPS  '+gps]
+    .forEach((t,i)=>M(t,rx,ly+i*26*k,i?18:17));
+  // countdown
+  if(st.cd){M(st.cd,cxm,cym-150*k,90,'center');M('SIT STRAIGHT / BIKE UPRIGHT',cxm,cym+150*k,20,'center')}
+  cx.restore();
+}
+function drawHUD(now){
+  if(+S.hst){drawTac(now);return}
+  if(+S.stamp)stamp(now);
+  topLeft(now);topRight();leanMeter();speedo();
+  if(st.cd){T(st.cd,W/2,H/2+40*k,F1(150),YE,'center','alphabetic',24);T('SIT STRAIGHT  ·  BIKE UPRIGHT',W/2,H/2+84*k,F2(22),'#fff','center')}
+  if(now<st.flash){T(st.flashTxt,W/2,78*k,F1(32),YE,'center','alphabetic',18)}
+}
+
+let lastF=performance.now();
+function frame(now){
+  const dt=Math.min((now-lastF)/1000,.1);lastF=now;
+  st.ds+=(st.speed-st.ds)*Math.min(1,dt*5);
+  st.dl+=(st.lean-st.dl)*Math.min(1,dt*12);
+  if(st.rec)st.el=now-st.t0;
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  if(vid.readyState>=2&&vid.videoWidth){
+    drawVideo(now);
+    if(vid.currentTime!==st.vt){st.vt=vid.currentTime;st.vtT=now}
+  }
+  drawHUD(now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- recording ---------- */
+let recr=null,canStream=null,segT=null,part=0,rideId='',clips=[];
+function pickMime(){
+  if(!window.MediaRecorder)return null;
+  for(const m of['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])
+    if(MediaRecorder.isTypeSupported(m))return m;
+  return '';
+}
+function recStream(){
+  let v;
+  if(+S.burn){if(!canStream)canStream=cv.captureStream(30);v=canStream.getVideoTracks()}
+  else v=camStream.getVideoTracks();
+  const t=[...v];if(micTrack)t.push(micTrack);
+  return new MediaStream(t);
+}
+function startSeg(){
+  const mime=pickMime();
+  const opt={videoBitsPerSecond:+S.bit*1e6,audioBitsPerSecond:128000};if(mime)opt.mimeType=mime;
+  const r=new MediaRecorder(recStream(),opt),parts=[],n=++part;
+  r.ondataavailable=e=>{if(e.data&&e.data.size){parts.push(e.data);st.lastData=performance.now()}};
+  r.onstop=()=>saveClip(new Blob(parts,{type:r.mimeType||mime||'video/webm'}),n);
+  r.start(1000);recr=r;
+  clearTimeout(segT);segT=setTimeout(()=>{if(st.rec){const old=recr;startSeg();old.stop()}},+S.seg*60000);
+}
+function saveClip(blob,n){
+  const ext=/mp4/.test(blob.type)?'mp4':'webm';
+  const name='ride_'+rideId+'_part'+n+'.'+ext;
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  clips.push({name,url,blob,mb:(blob.size/1048576).toFixed(0)});
+  while(clips.length>3){const o=clips.shift();URL.revokeObjectURL(o.url)}
+  toast('Saved '+name);renderClips();
+  say(st.rec?'Clip saved. Still recording.':'Video saved.');
+}
+function renderClips(){
+  const box=$('clips');box.innerHTML='';
+  if(!clips.length){box.innerHTML='<p class="note">No clips yet.</p>';return}
+  clips.forEach(c=>{
+    const d=document.createElement('div');d.className='clip';
+    const s=document.createElement('span');s.textContent=c.name+' ('+c.mb+' MB)';
+    const a=document.createElement('a');a.href=c.url;a.download=c.name;a.textContent='SAVE AGAIN';
+    d.append(s,a);
+    if(navigator.canShare){const b=document.createElement('button');b.textContent='SHARE';
+      b.onclick=()=>{const f=new File([c.blob],c.name,{type:c.blob.type});if(navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else toast('Share not supported')};d.append(b)}
+    box.append(d);
+  });
+}
+async function startRec(){
+  if(!camStream){toast('Camera is not on');return false}
+  if(pickMime()===null){toast('This browser cannot record video');return false}
+  st.lastData=0;st.warned=false;
+  const d=new Date();rideId=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());
+  Object.assign(st,{rec:true,t0:performance.now(),el:0,dist:0,mov:0,top:0,maxL:0,maxR:0,gMax:0,gMin:0,b060:null});
+  lastD=null;part=0;clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];
+  try{startSeg()}catch(e){st.rec=false;return false}
+  $('rec').classList.add('on');$('ctl').classList.add('dim');
+  const t0=performance.now();
+  while(performance.now()-t0<4500){await wait(250);
+    if(recr&&recr.state==='recording'&&st.lastData>t0&&vid.readyState>=2&&now()-st.vtT<1500)return true}
+  return false;
+}
+function stopRec(quiet){
+  st.rec=false;if(!quiet)say('Recording stopped.');clearTimeout(segT);if(recr&&recr.state!=='inactive')recr.stop();recr=null;
+  $('rec').classList.remove('on');$('ctl').classList.remove('dim');
+  const avg=st.mov>5?st.dist/st.mov*3.6:0;
+  const ride={id:rideId,time:st.el,dist:st.dist,top:st.top,avg,maxL:st.maxL,maxR:st.maxR,gMax:st.gMax,gMin:st.gMin,b060:st.b060};
+  try{const h=JSON.parse(localStorage.getItem('rcmk1.rides')||'[]');h.unshift(ride);localStorage.setItem('rcmk1.rides',JSON.stringify(h.slice(0,30)))}catch(e){}
+  showResults(ride);
+}
+function statsHTML(r){
+  const c=[['TIME',fmtT(r.time),''],['DISTANCE',(r.dist/1000).toFixed(2),'km'],['TOP SPEED',Math.round(r.top),'km/h'],['AVG SPEED',Math.round(r.avg),'km/h'],
+    ['MAX LEAN L',Math.round(r.maxL)+'°',''],['MAX LEAN R',Math.round(r.maxR)+'°',''],['MAX ACCEL','+'+r.gMax.toFixed(2),'G'],['MAX BRAKE',r.gMin.toFixed(2),'G'],
+    ['BEST 0-60',r.b060==null?'--':r.b060.toFixed(1),'s']];
+  return c.map(x=>`<div class="st"><span>${x[0]}</span><b>${x[1]}</b> <small>${x[2]}</small></div>`).join('');
+}
+function showResults(r){$('rgrid').innerHTML=statsHTML(r);renderClips();$('res').classList.remove('hide')}
+function renderHist(){
+  let h=[];try{h=JSON.parse(localStorage.getItem('rcmk1.rides')||'[]')}catch(e){}
+  $('hist').innerHTML=h.length?h.map(r=>`<div class="hist">${String(r.id).replace(/[^0-9_]/g,'')} — ${fmtT(+r.time)} · ${(+r.dist/1000).toFixed(1)} km · top ${Math.round(+r.top)} · lean L ${Math.round(+r.maxL)}° R ${Math.round(+r.maxR)}°</div>`).join(''):'<p class="note">No rides yet.</p>';
+}
+
+/* ---------- voice guide + beeps ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now();
+let ac=null,voiceEn=null;
+function beep(f=880,ms=140,v=.35){try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+function pickVoice(){const vs=speechSynthesis.getVoices();voiceEn=vs.find(v=>/en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){return new Promise(res=>{
+  if(!+S.voice||!('speechSynthesis' in window)){res();return}
+  const u=new SpeechSynthesisUtterance(t);if(voiceEn)u.voice=voiceEn;u.lang=voiceEn?voiceEn.lang:'en-IN';u.rate=1;u.volume=1;
+  u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,7000)})}
+
+/* one control for everything: REC button, volume keys, headset button, double tap */
+let arming=false,armTok=0,lastTog=0;
+async function toggle(){
+  const t=now();if(t-lastTog<1200)return;lastTog=t;
+  if(st.rec){stopRec();return}
+  if(arming){arming=false;armTok++;st.cd='';$('rec').classList.remove('arm');beep(330,250);say('Cancelled.');return}
+  arming=true;const tok=++armTok;$('rec').classList.add('arm');
+  beep(660);await say('Get ready. Sit straight and hold the bike upright.');
+  for(const n of['3','2','1']){if(tok!==armTok)return;st.cd=n;beep(880);say(n);await wait(1000)}
+  if(tok!==armTok)return;
+  zero(true);st.cd='';arming=false;$('rec').classList.remove('arm');beep(1320,200);
+  const ok=await startRec();
+  if(ok){beep(1320,120);await wait(160);beep(1760,160);say('Lean set. Recording confirmed. Ride safe.')}
+  else{if(st.rec)stopRec(true);for(let i=0;i<3;i++){beep(220,250);await wait(320)}say('Warning. Recording failed. Check the phone.')}
+}
+// watchdog: tells the rider if recording stops
+setInterval(()=>{
+  if(!st.rec)return;
+  const bad=!recr||recr.state!=='recording'||now()-st.lastData>6000||now()-st.vtT>5000;
+  if(bad&&!st.warned){st.warned=true;beep(220,400);say('Warning. Recording has stopped. Check the phone.')}
+  if(!bad&&st.warned){st.warned=false;say('Recording is back.')}
+},3000);
+// silent audio keeps the headset / Bluetooth button linked to this app
+function silentWav(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const keep=new Audio(silentWav());keep.loop=true;
+function mediaKeys(){
+  keep.play().catch(()=>{});
+  if(!('mediaSession' in navigator))return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:'Ride Cam MK1',artist:'Press button to record'})}catch(e){}
+  for(const a of['play','pause','stop','nexttrack','previoustrack'])
+    try{navigator.mediaSession.setActionHandler(a,()=>{keep.play().catch(()=>{});toggle()})}catch(e){}
+}
+const KEYS=['AudioVolumeUp','AudioVolumeDown','VolumeUp','VolumeDown','MediaPlayPause','MediaPlay','MediaPause','Enter',' '];
+addEventListener('keydown',e=>{
+  if(!started||e.repeat)return;
+  if(KEYS.includes(e.key)||e.keyCode===174||e.keyCode===175){e.preventDefault();if(!st.keyOk){st.keyOk=true;toast('Button works for record')}toggle()}
+});
+let lastTap=0;
+cv.addEventListener('pointerdown',()=>{const t=now();if(t-lastTap<380){lastTap=0;toggle()}else lastTap=t});
+
+/* ---------- start / controls ---------- */
+async function lockScreen(){
+  try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+  try{await screen.orientation.lock('landscape')}catch(e){}
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+}
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'){try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+    if(st.rec)toast('Keep the app on screen while recording')}
+});
+$('go').onclick=async()=>{
+  if(started)return;started=true;
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
+  try{if('speechSynthesis' in window)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
+  beep(660,60,.01);
+  await lockScreen();
+  try{await startCam();await findCams()}catch(e){toast('Camera blocked. Allow camera and reload.',5000)}
+  await startMic();
+  addEventListener('devicemotion',onMotion);
+  if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,e=>toast('GPS: '+e.message),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  else toast('No GPS in this browser');
+  try{await Promise.race([Promise.all([document.fonts.load('40px "Russo One"'),document.fonts.load('20px "Share Tech Mono"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  $('gate').classList.add('hide');$('ctl').classList.remove('hide');$('turn').classList.add('live');
+  requestAnimationFrame(frame);mediaKeys();
+  say('Ride cam ready. Press the button to record.');
+  toast('Tap REC, double tap the screen, or press a headset button',5000);
+};
+$('rec').onclick=toggle;
+$('zero').onclick=zero;
+$('cam').onclick=async()=>{
+  if(st.rec){toast('Stop recording to change camera');return}
+  if(!cams.length)await findCams();
+  if(cams.length<2){toast('Only one camera found');return}
+  camIdx=(camIdx+1)%cams.length;
+  try{await startCam();toast(cams[camIdx].label||('Camera '+(camIdx+1)))}catch(e){toast('Cannot open this camera')}
+};
+const sel=['res','bit','seg','aud','burn','stamp','inv','exp','voice','hst','look','hcol'];
+$('menu').onclick=()=>{sel.forEach(n=>$('s_'+n).value=String(S[n]));renderHist();$('sheet').classList.remove('hide')};
+$('sx').onclick=()=>$('sheet').classList.add('hide');
+$('rx').onclick=()=>$('res').classList.add('hide');
+sel.forEach(n=>$('s_'+n).addEventListener('change',async e=>{
+  if(st.rec&&(n==='res'||n==='aud'||n==='burn')){toast('Stop recording first');e.target.value=String(S[n]);return}
+  S[n]=+e.target.value;saveS();
+  if(n==='res'){size();canStream=null;try{await startCam()}catch(x){toast('Camera error')}}
+  if(n==='aud'){+S.aud?startMic():stopMic()}
+  if(n==='inv'){st.dl=0}
+  if(n==='exp'){camTune()}
+  if(n==='voice'&&+S.voice)say('Voice guide on.')
+}));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
