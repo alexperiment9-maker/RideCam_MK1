@@ -1,4 +1,4 @@
-const C = 'ridecam-mk1-v6';
+const C = 'ridecam-mk1-v9';
 const FILES = ['./', './index.html', './manifest.json', './icon.png'];
 const KEEP = /^(https:\/\/(cdn\.jsdelivr\.net|storage\.googleapis\.com|tfhub\.dev|www\.kaggle\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\/)/;
 self.addEventListener('install', e => {

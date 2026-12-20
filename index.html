@@ -84,7 +84,7 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
   <button class="x" id="sx">CLOSE</button>
   <h2>SETTINGS</h2>
   <div class="row"><label for="s_res">Video quality</label><select id="s_res"><option value="720">720p (smooth)</option><option value="1080">1080p (sharp)</option></select></div>
-  <div class="row"><label for="s_bit">Bitrate</label><select id="s_bit"><option value="4">4 Mbps</option><option value="6">6 Mbps</option><option value="10">10 Mbps</option><option value="16">16 Mbps</option></select></div>
+  <div class="row"><label for="s_bit">Bitrate</label><select id="s_bit"><option value="0">Auto (best for quality)</option><option value="4">4 Mbps</option><option value="6">6 Mbps</option><option value="10">10 Mbps</option><option value="16">16 Mbps</option></select></div>
   <div class="row"><label for="s_seg">Save a clip every</label><select id="s_seg"><option value="3">3 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
   <div class="row"><label for="s_aud">Sound</label><select id="s_aud"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_burn">HUD in video</label><select id="s_burn"><option value="1">Yes (HUD burned in)</option><option value="0">No (clean video)</option></select></div>
@@ -92,10 +92,9 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
   <div class="row"><label for="s_hst">HUD style</label><select id="s_hst"><option value="1">Tactical (targeting cam)</option><option value="0">Racer (arcade)</option><option value="4">Pro telemetry (broadcast)</option><option value="2">Minimal (clean)</option><option value="3">Cinematic (clean, letterbox)</option><option value="5">Off (clean video)</option></select></div>
   <div class="row"><label for="s_look">Video look</label><select id="s_look"><option value="0">Normal colour</option><option value="4">Film (clean grade)</option><option value="5">Vivid (clean)</option><option value="1">White hot (mono)</option><option value="2">Black hot (inverted)</option><option value="3">Thermal colour</option></select></div>
   <div class="row"><label for="s_hcol">HUD colour</label><select id="s_hcol"><option value="0">White</option><option value="3">Red</option><option value="1">Amber</option><option value="2">Green</option></select></div>
-  <div class="row"><label for="s_map">Route map</label><select id="s_map"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_map">Minimap</label><select id="s_map"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_road">Road map under route (uses data)</label><select id="s_road"><option value="1">On</option><option value="0">Off</option></select></div>
-  <div class="row"><label for="s_lock">Vehicle lock-on + forward radar (AI)</label><select id="s_lock"><option value="1">On</option><option value="0">Off</option></select></div>
-  <div class="row"><label for="s_lens">Camera lens (for range)</label><select id="s_lens"><option value="0">Main (1x)</option><option value="1">Ultra-wide (0.5x)</option></select></div>
+
   <div class="row"><label for="s_game">Game mode (missions + XP)</label><select id="s_game"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_boot">Boot intro in video</label><select id="s_boot"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_endc">End card in video</label><select id="s_endc"><option value="1">On</option><option value="0">Off</option></select></div>
@@ -115,6 +114,7 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
   <h2>RIDE COMPLETE</h2>
   <div class="grid" id="rgrid"></div>
   <div id="rgame"></div>
+  <div id="rdiag"></div>
   <h3>HIGHLIGHTS</h3>
   <div id="rhl"></div>
   <div class="bar"><button class="btn" id="chapBtn">COPY YOUTUBE CHAPTERS</button><button class="btn" id="gpxBtn">EXPORT GPX</button><button class="btn" id="csvBtn">EXPORT CSV</button></div>
@@ -159,15 +159,17 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
 <script>
 {
 const $=i=>document.getElementById(i);
-const cv=$('cv'),cx=cv.getContext('2d',{alpha:false});
-const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');
-const DEF={res:720,bit:6,seg:5,aud:1,burn:1,stamp:1,inv:0,exp:1,voice:1,hst:1,look:1,hcol:0,map:1,road:1,lock:1,lens:0,game:1,boot:1,endc:1,vname:'',vrate:1,vpitch:1};
+const cv=$('cv'),cx=cv.getContext('2d',{alpha:false});cx.imageSmoothingQuality='medium';
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.autoplay=true;vid.setAttribute('playsinline','');
+vid.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';document.body.append(vid);
+const DEF={res:720,bit:0,seg:5,aud:1,burn:1,stamp:1,inv:0,exp:1,voice:1,hst:1,look:1,hcol:0,map:1,road:1,lock:1,lens:0,game:1,boot:1,endc:1,vname:'',vrate:1,vpitch:1};
 let S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rcmk1.set')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('rcmk1.set',JSON.stringify(S))}catch(e){}};
 
 const st={v:0,speed:0,ds:0,lean:0,dl:0,raw:0,maxL:0,maxR:0,top:0,dist:0,mov:0,t0:0,el:0,rec:false,
-  g:0,gMax:0,gMin:0,hdg:null,alt:null,acc:null,zeroT:null,armed:false,b060:null,flash:0,flashTxt:'',cd:'',lastData:0,lat:null,lon:null,smooth:100,sSum:0,sN:0,jk:0,pg:0,inH:false,harsh:0,lastHarshD:0,inC:false,cT:0,cPk:0,cSide:'',cDirty:false,corners:0,hlLean:0,mDone:[],xpM:0,hl:[],log:[],banner:null,bootT:-1e9,ending:false,endT:0,warned:false,vt:-1,vtT:0,keyOk:false};
+  g:0,gMax:0,gMin:0,hdg:null,alt:null,acc:null,zeroT:null,armed:false,b060:null,flash:0,flashTxt:'',cd:'',lastData:0,lat:null,lon:null,smooth:100,sSum:0,sN:0,jk:0,pg:0,inH:false,harsh:0,lastHarshD:0,inC:false,cT:0,cPk:0,cSide:'',cDirty:false,corners:0,hlLean:0,diag:[],mDone:[],xpM:0,hl:[],log:[],banner:null,bootT:-1e9,ending:false,endT:0,warned:false,vt:-1,vtT:0,keyOk:false};
+if('requestVideoFrameCallback' in vid){const cb=()=>{st.vtT=performance.now();vid.requestVideoFrameCallback(cb)};vid.requestVideoFrameCallback(cb)}
 let W=1280,H=720,k=1,camStream=null,micTrack=null,cams=[],camIdx=-1,wake=null,haveAcc=false,gpsYaw=null,started=false;
 
 function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)}
@@ -375,7 +377,8 @@ const F1=s=>`italic ${s*k}px "Russo One","Arial Black",sans-serif`;
 const F2=s=>`italic 700 ${s*k}px "Chakra Petch",Arial,sans-serif`;
 function T(s,x,y,font,col='#fff',al='left',bl='alphabetic',glow=0){
   cx.font=font;cx.textAlign=al;cx.textBaseline=bl;cx.fillStyle=col;
-  cx.shadowColor=glow?SH:'rgba(0,0,0,.85)';cx.shadowBlur=(glow||5)*k;cx.fillText(s,x,y);cx.shadowBlur=0;
+  if(glow){cx.shadowColor=SH;cx.shadowBlur=glow*k}else{cx.shadowColor='rgba(0,0,0,.85)';cx.shadowOffsetX=cx.shadowOffsetY=1.5*k}
+  cx.fillText(s,x,y);cx.shadowBlur=0;cx.shadowOffsetX=cx.shadowOffsetY=0;
 }
 function panel(x,y,w,h){
   const s=14*k;cx.beginPath();cx.moveTo(x+s,y);cx.lineTo(x+w,y);cx.lineTo(x+w-s,y+h);cx.lineTo(x,y+h);cx.closePath();
@@ -485,7 +488,7 @@ const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DE
 function dm(v,pos,neg,dd){if(v==null)return '--';const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return (v>=0?pos:neg)+' '+String(d).padStart(dd,'0')+'° '+m.toFixed(3).padStart(6,'0')+"'"}
 function drawTac(now){
   const C=HCOL(),cxm=W/2,cym=H/2;
-  cx.save();cx.strokeStyle=C;cx.fillStyle=C;cx.lineWidth=1.6*k;cx.shadowColor='rgba(0,0,0,.9)';cx.shadowBlur=3*k;
+  cx.save();cx.strokeStyle=C;cx.fillStyle=C;cx.lineWidth=1.6*k;cx.shadowColor='rgba(0,0,0,.9)';cx.shadowBlur=0;cx.shadowOffsetX=cx.shadowOffsetY=1*k;
   const d=new Date(),tz=-d.getTimezoneOffset()/60;
   // top left: date, time, mode
   M(pad(d.getDate())+MON[d.getMonth()]+String(d.getFullYear()).slice(2),24*k,38*k,19);
@@ -525,7 +528,7 @@ function drawTac(now){
   M('<',tx+16*k,cym+7*k,20);cx.font=MF(24);const sv=String(Math.round(spd));
   cx.strokeRect(tx+30*k,cym-17*k,Math.max(54*k,cx.measureText(sv).width+14*k),32*k);M(sv,tx+37*k,cym+8*k,24);
   // right: G scale (-1..+1)
-  const gx=W-130*k,gt=H*.38,gb=H*.70,gm=(gt+gb)/2,gs=(gb-gt)/2;
+  const gx=W-130*k,gt=H*.43,gb=H*.71,gm=(gt+gb)/2,gs=(gb-gt)/2;
   M('G',gx,gt-12*k,15,'center');L(gx,gt,gx,gb);
   for(let i=-10;i<=10;i++){const y=gm-i/10*gs;L(gx-(i%5===0?12:6)*k,y,gx,y);if(i%5===0)M((i>0?'+':'')+(i/10).toFixed(1),gx-16*k,y+5*k,13,'right')}
   const gy=gm-Math.max(-1,Math.min(1,st.g))*gs;
@@ -543,8 +546,7 @@ function drawTac(now){
   const lx=24*k;let ly=H-150*k;
   ['RIDE','T    '+fmtT(st.el),'DST  '+(st.dist/1000).toFixed(2)+' KM','AVG  '+Math.round(st.mov>5?st.dist/st.mov*3.6:0)+' KMH','TOP  '+Math.round(st.top)+' KMH']
     .forEach((t,i)=>M(t,lx,ly+i*26*k,i?18:17));
-  drawMap(W-170*k,100*k,130*k,C,false);
-  drawFan(cxm,H-118*k,92*k,C,true);
+  drawMap(W-170*k,100*k,130*k,C,true);
   // bottom right: bike block
   const rx=W-250*k;ly=H-176*k-(+S.game&&st.rec?26*k:0);
   const gps=st.acc==null?'NO FIX':st.acc<=15?'±'+Math.round(st.acc)+' M':'WEAK';
@@ -559,7 +561,6 @@ function drawRacer(now){
   if(+S.stamp)stamp(now);
   topLeft(now);topRight();leanMeter();speedo();
   drawMap(20*k,196*k,150*k,OR,true);
-  drawFan(W/2,H-40*k,110*k,OR,false);
   if(+S.game&&st.rec){panel(W-330*k,184*k,200*k,44*k);T('SMOOTH',W-306*k,213*k,F2(14),OR);T(String(Math.round(st.smooth)),W-220*k,215*k,F1(24),'#fff')}
   if(st.cd){T(st.cd,W/2,H/2+40*k,F1(150),YE,'center','alphabetic',24);T('SIT STRAIGHT  ·  BIKE UPRIGHT',W/2,H/2+84*k,F2(22),'#fff','center')}
   if(now<st.flash){T(st.flashTxt,W/2,78*k,F1(32),YE,'center','alphabetic',18)}
@@ -570,29 +571,37 @@ const RJ=(s,w=600)=>`${w} ${s*k}px "Rajdhani","Arial Narrow",Arial,sans-serif`;
 const ACC=()=>['#ffffff','#ffb000','#7dff7a','#ff3b30'][+S.hcol]||'#ffffff';
 function TX(t,x,y,font,col='#fff',al='left',ls=0){cx.font=font;cx.textAlign=al;cx.textBaseline='alphabetic';cx.fillStyle=col;
   try{cx.letterSpacing=ls?ls*k+'px':'0px'}catch(e){}
-  cx.shadowColor='rgba(0,0,0,.65)';cx.shadowBlur=6*k;cx.fillText(t,x,y);cx.shadowBlur=0;try{cx.letterSpacing='0px'}catch(e){}}
+  cx.shadowColor='rgba(0,0,0,.75)';cx.shadowBlur=0;cx.shadowOffsetX=cx.shadowOffsetY=1.5*k;cx.fillText(t,x,y);cx.shadowOffsetX=cx.shadowOffsetY=0;try{cx.letterSpacing='0px'}catch(e){}}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
-function drawMap(x,y,sz,col,round){
+function drawMap(x,y,sz,col){
   if(!+S.map)return;
-  const c=x+sz/2,cy0=y+sz/2,Rr=sz/2;
-  cx.save();cx.beginPath();if(round)cx.arc(c,cy0,Rr,0,Math.PI*2);else cx.rect(x,y,sz,sz);
-  cx.fillStyle='rgba(0,0,0,.45)';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.5*k;cx.stroke();cx.clip();
-  const mr=300+st.ds*6,sc=Rr/mr,road=+S.road&&st.lat!=null&&drawTiles(c,cy0,Rr,mr);
-  if(road){cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(x,y,sz,sz)}
-  cx.globalAlpha=.3;cx.lineWidth=1*k;
-  for(const f of[.33,.66]){cx.beginPath();cx.arc(c,cy0,Rr*f,0,Math.PI*2);cx.stroke()}
-  cx.beginPath();cx.moveTo(c-Rr,cy0);cx.lineTo(c+Rr,cy0);cx.moveTo(c,cy0-Rr);cx.lineTo(c,cy0+Rr);cx.stroke();
-  // radar sweep
-  const sw=(performance.now()/2500%1)*Math.PI*2,gr=cx.createRadialGradient(c,cy0,0,c,cy0,Rr);
-  if(!road){cx.globalAlpha=.18;cx.fillStyle=col;cx.beginPath();cx.moveTo(c,cy0);cx.arc(c,cy0,Rr,sw-.5,sw);cx.closePath();cx.fill()}
-  cx.globalAlpha=1;
-  if(route.length>1){const lp=route[route.length-1];cx.strokeStyle=col;cx.lineWidth=2.2*k;cx.lineJoin='round';cx.beginPath();
-    route.forEach((p,i)=>{const px=c+(p.x-lp.x)*sc,py=cy0-(p.y-lp.y)*sc;i?cx.lineTo(px,py):cx.moveTo(px,py)});cx.stroke()}
-  cx.translate(c,cy0);cx.rotate((st.hdg||0)*Math.PI/180);cx.fillStyle='#fff';
-  cx.beginPath();cx.moveTo(0,-8*k);cx.lineTo(5.5*k,6*k);cx.lineTo(0,3*k);cx.lineTo(-5.5*k,6*k);cx.closePath();cx.fill();
+  const c=x+sz/2,cy0=y+sz/2,Rr=sz/2,h=(st.hdg||0)*Math.PI/180,mr=250+st.ds*5,sc=Rr/mr;
+  cx.save();
+  cx.beginPath();cx.arc(c,cy0,Rr,0,Math.PI*2);cx.fillStyle='rgba(6,8,10,.62)';cx.fill();cx.clip();
+  // map turns so the road ahead is always up
+  cx.translate(c,cy0);cx.rotate(-h);
+  const road=+S.road&&st.lat!=null&&drawTiles(0,0,Rr*1.45,mr*1.45);
+  if(road){cx.fillStyle='rgba(0,0,0,.22)';cx.fillRect(-Rr*1.5,-Rr*1.5,Rr*3,Rr*3)}
+  if(route.length>1){const lp=route[route.length-1];cx.lineJoin='round';cx.lineCap='round';
+    const path=()=>{cx.beginPath();route.forEach((p,i)=>{const px=(p.x-lp.x)*sc,py=-(p.y-lp.y)*sc;i?cx.lineTo(px,py):cx.moveTo(px,py)})};
+    path();cx.strokeStyle='rgba(0,0,0,.6)';cx.lineWidth=7*k;cx.stroke();path();cx.strokeStyle=col;cx.lineWidth=3.5*k;cx.stroke()}
+  cx.setTransform(1,0,0,1,0,0);
+  // fade at the edge
+  const g=cx.createRadialGradient(c,cy0,Rr*.6,c,cy0,Rr);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');
+  cx.fillStyle=g;cx.fillRect(x,y,sz,sz);
   cx.restore();
-  TX('N',c,y+14*k,RJ(13,700),col,'center');TX(Math.round(mr/100)*100+' M',c,y+sz-(road?16:6)*k,RJ(11,600),'rgba(255,255,255,.8)','center');
-  if(road)TX('© OSM © CARTO',c,y+sz-5*k,RJ(9,600),'rgba(255,255,255,.7)','center');
+  // rim with ticks
+  cx.save();cx.strokeStyle=col;cx.lineWidth=3*k;cx.beginPath();cx.arc(c,cy0,Rr,0,Math.PI*2);cx.stroke();
+  cx.lineWidth=1.5*k;for(let i=0;i<36;i++){const a=i*Math.PI/18-h,l=(i%9===0?9:4)*k;
+    cx.beginPath();cx.moveTo(c+Math.sin(a)*(Rr-l),cy0-Math.cos(a)*(Rr-l));cx.lineTo(c+Math.sin(a)*Rr,cy0-Math.cos(a)*Rr);cx.stroke()}
+  // player arrow: always points up
+  cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.8)';cx.shadowBlur=6*k;
+  cx.beginPath();cx.moveTo(c,cy0-11*k);cx.lineTo(c+8*k,cy0+8*k);cx.lineTo(c,cy0+3*k);cx.lineTo(c-8*k,cy0+8*k);cx.closePath();cx.fill();cx.shadowBlur=0;
+  cx.restore();
+  // N moves around the rim
+  const na=-h;TX('N',c+Math.sin(na)*(Rr+12*k),cy0-Math.cos(na)*(Rr+12*k)+5*k,RJ(15,700),col,'center');
+  TX(Math.round(mr/50)*50+' M',c,y+sz+18*k,RJ(12,600),'rgba(255,255,255,.85)','center');
+  if(road)TX('© OSM © CARTO',c,y+sz+31*k,RJ(9,600),'rgba(255,255,255,.6)','center');
 }
 function sampleGraph(){gbuf.push({s:st.ds,l:st.dl});if(gbuf.length>120)gbuf.shift();ggb.push({x:Math.tan(Math.max(-60,Math.min(60,st.dl))*Math.PI/180),y:st.g});if(ggb.length>24)ggb.shift()}
 setInterval(sampleGraph,500);
@@ -619,7 +628,7 @@ function tile(z,x,y){
   if(!t){if(!navigator.onLine)return null;const im=new Image();im.crossOrigin='anonymous';t={im,ok:false};
     im.onload=()=>{t.ok=true};im.onerror=()=>{t.err=true};
     im.src='https://'+'abcd'[(x+y)%4]+'.basemaps.cartocdn.com/dark_all/'+z+'/'+x+'/'+y+'.png';
-    tiles.set(key,t);if(tiles.size>300)tiles.delete(tiles.keys().next().value)}
+    tiles.set(key,t);if(tiles.size>80)tiles.delete(tiles.keys().next().value)}
   return t.ok?t.im:null;
 }
 function drawTiles(c,cy0,Rr,mr){
@@ -633,77 +642,6 @@ function drawTiles(c,cy0,Rr,mr){
   return any;
 }
 
-/* ---------- AI vehicle lock-on ---------- */
-let det=null,detLoading=false,tracks=[],nextId=1;
-const CLS={car:['CAR',1.5,'VEH'],truck:['TRUCK',3.2,'VEH'],bus:['BUS',3.2,'VEH'],motorcycle:['BIKE',1.6,'VEH'],bicycle:['CYCLE',1.6,'VEH'],person:['PERSON',1.7,'PER']};
-function loadScript(u){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.append(e)})}
-async function loadDet(){
-  if(det||detLoading)return;detLoading=true;toast('Loading AI lock-on model…',4000);
-  try{
-    if(!window.tf)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
-    if(!window.cocoSsd)await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
-    det=await cocoSsd.load({base:'lite_mobilenet_v2'});toast('Lock-on ready');
-  }catch(e){toast('AI model did not load. Check internet, then turn lock-on off and on.',5000)}
-  detLoading=false;
-}
-const iou=(a,b)=>{const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);
-  const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/(a[2]*a[3]+b[2]*b[3]-i||1)};
-function updTracks(res){
-  const t=performance.now(),vw=vid.videoWidth,vh=vid.videoHeight;
-  const vf=(+S.lens?80:47)*Math.PI/180,f=(vh/2)/Math.tan(vf/2);
-  for(const r of res){
-    const c=CLS[r.class];if(!c)continue;
-    let best=null,bi=.25;for(const tr of tracks){if(tr.grp!==c[2])continue;const v=iou(tr.box,r.bbox);if(v>bi){bi=v;best=tr}}
-    const b=r.bbox,d=c[1]*f/Math.max(4,b[3]),brg=Math.atan((b[0]+b[2]/2-vw/2)/f);
-    if(best){best.box=best.box.map((v,i)=>v+(b[i]-v)*.6);best.d+=(d-best.d)*.5;best.brg+=(brg-best.brg)*.6;best.seen=t;best.lab=c[0]}
-    else tracks.push({id:nextId++,grp:c[2],lab:c[0],box:b.slice(),d,brg,seen:t,born:t});
-  }
-  tracks=tracks.filter(tr=>t-tr.seen<700);
-  if(nextId>99)nextId=1;
-}
-async function detLoop(){
-  if(det&&+S.lock&&vid.readyState>=2&&!document.hidden){try{updTracks(await det.detect(vid,12,.45))}catch(e){}}
-  else if(!+S.lock)tracks=[];
-  setTimeout(detLoop,+S.lock&&det?90:800);
-}
-function vidToCanvas(b){const vw=vid.videoWidth,vh=vid.videoHeight,s2=Math.max(W/vw,H/vh),ox=(W-vw*s2)/2,oy=(H-vh*s2)/2;return [ox+b[0]*s2,oy+b[1]*s2,b[2]*s2,b[3]*s2]}
-function drawLocks(col,tac){
-  if(!+S.lock||!tracks.length||!vid.videoWidth)return;
-  const t=performance.now();cx.save();
-  for(const tr of tracks){
-    const [x,y,w,h]=vidToCanvas(tr.box),near=tr.d<10,c=near?RD:col,L2=Math.max(8*k,Math.min(w,h)*.22),age=Math.min(1,(t-tr.born)/250);
-    const pad2=(1-age)*20*k,X=x-pad2,Y=y-pad2,Wb=w+pad2*2,Hb=h+pad2*2;
-    cx.strokeStyle=c;cx.lineWidth=(tac?1.6:2)*k;cx.shadowColor='rgba(0,0,0,.8)';cx.shadowBlur=3*k;
-    cx.beginPath();
-    cx.moveTo(X,Y+L2);cx.lineTo(X,Y);cx.lineTo(X+L2,Y);cx.moveTo(X+Wb-L2,Y);cx.lineTo(X+Wb,Y);cx.lineTo(X+Wb,Y+L2);
-    cx.moveTo(X+Wb,Y+Hb-L2);cx.lineTo(X+Wb,Y+Hb);cx.lineTo(X+Wb-L2,Y+Hb);cx.moveTo(X+L2,Y+Hb);cx.lineTo(X,Y+Hb);cx.lineTo(X,Y+Hb-L2);cx.stroke();
-    cx.shadowBlur=0;
-    const lab=tr.grp+'-'+pad(tr.id)+'  '+tr.lab+'  ~'+Math.round(tr.d)+' M';
-    const ly2=Math.max(18*k,Y-8*k);cx.font=tac?MF(14):RJ(15,700);const lw=cx.measureText(lab).width+(tac?8:16)*k;
-    cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(X-3*k,ly2-15*k,lw,20*k);
-    if(tac)M(lab,X,ly2,14,'left',c);else TX(lab,X,ly2,RJ(15,700),c,'left',1);
-  }
-  cx.restore();
-}
-function drawFan(cx0,by,Rr,col,tac){
-  if(!+S.lock)return;
-  const range=60,hf=(+S.lens?56:35)*Math.PI/180;
-  cx.save();
-  cx.beginPath();cx.moveTo(cx0,by);cx.arc(cx0,by,Rr,-Math.PI/2-hf,-Math.PI/2+hf);cx.closePath();
-  cx.fillStyle='rgba(0,0,0,.42)';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.4*k;cx.stroke();
-  cx.globalAlpha=.35;for(const f of[1/3,2/3]){cx.beginPath();cx.arc(cx0,by,Rr*f,-Math.PI/2-hf,-Math.PI/2+hf);cx.stroke()}
-  cx.beginPath();cx.moveTo(cx0,by);cx.lineTo(cx0,by-Rr);cx.stroke();cx.globalAlpha=1;
-  for(const tr of tracks){
-    const d=Math.min(range,tr.d),px=cx0+Math.sin(tr.brg)*d/range*Rr,py=by-Math.cos(tr.brg)*d/range*Rr,c=tr.d<10?RD:col;
-    cx.fillStyle=c;cx.beginPath();cx.arc(px,py,(tr.grp==='VEH'?5:4)*k,0,Math.PI*2);cx.fill();
-    if(tac)M(pad(tr.id),px+7*k,py+4*k,11,'left',c);else TX(pad(tr.id),px+7*k,py+4*k,RJ(11,700),c);
-  }
-  cx.fillStyle='#fff';cx.beginPath();cx.moveTo(cx0,by-9*k);cx.lineTo(cx0+6*k,by);cx.lineTo(cx0-6*k,by);cx.closePath();cx.fill();
-  const lab=(det?'FWD RADAR ':'AI LOADING ')+range+' M  ·  '+tracks.length+' TGT';
-  if(tac)M(lab,cx0,by+16*k,12,'center');else TX(lab,cx0,by+16*k,RJ(12,700),'rgba(255,255,255,.85)','center',1);
-  cx.restore();
-}
-
 /* Pro telemetry: broadcast style */
 function drawPro(now){
   const A=ACC(),blink=Math.floor(now/600)%2===0;
@@ -711,7 +649,6 @@ function drawPro(now){
   x+=chip(x,20*k,(st.dist/1000).toFixed(2)+' KM','#fff')+8*k;
   if(+S.game&&st.rec)chip(x,20*k,'SMOOTH '+Math.round(st.smooth),A);
   drawMap(W-184*k,20*k,160*k,A,true);
-  drawFan(W/2+120*k,H-44*k,110*k,A,false);
   const px=24*k,py=H-190*k,pw=540*k,ph=166*k;
   drawGraph(px,py-72*k,pw,62*k,A);
   rr(px,py,pw,ph,14*k);cx.fillStyle='rgba(8,10,14,.68)';cx.fill();cx.fillStyle=A;cx.fillRect(px,py+18*k,4*k,ph-36*k);
@@ -756,8 +693,7 @@ function drawMin(now){
   cx.fillStyle=A;const cxp=bx+bw/2+f*bw/2;cx.fillRect(Math.min(cxp,bx+bw/2),by-2*k,Math.abs(cxp-bx-bw/2),4*k);
   cx.beginPath();cx.arc(cxp,by,6*k,0,Math.PI*2);cx.fill();
   TX('lean '+leanTxt(),bx+bw+16*k,by+6*k,RJ(18,600),'#fff');
-  drawMap(W-160*k,H-160*k,130*k,A,true);
-  drawFan(W/2+60*k,H-40*k,100*k,A,false);
+  drawMap(W-160*k,H-190*k,130*k,A,true);
 }
 
 /* Cinematic: 2.39:1 letterbox, data inside the bars */
@@ -813,14 +749,23 @@ function drawCountdown(){
 }
 function drawHUD(now){
   const h=+S.hst;
-  if(h!==5)drawLocks(h===1?HCOL():h===0?OR:ACC(),h===1);
   if(h===1)drawTac(now);else if(h===0)drawRacer(now);else if(h===4)drawPro(now);else if(h===2)drawMin(now);else if(h===3)drawCine(now);else drawOff(now);
   if(h>1)drawCountdown();
   drawBanner(now);drawBoot(now);drawEnd(now);
 }
 
 let lastF=performance.now();
+let lastDraw=0,ftAvg=0,slowLogged=0;
 function frame(now){
+  requestAnimationFrame(frame);
+  if(now-lastDraw<31)return;   // 30 fps is enough for 30 fps video; saves power on the 90 Hz screen
+  lastDraw=now;
+  const t0=performance.now();
+  try{drawFrame(now)}catch(e){if(st.rec&&st.diag.length<50)st.diag.push(mmss((now-st.t0)/1000)+'  draw error: '+(e&&e.message||e))}
+  ftAvg+=(performance.now()-t0-ftAvg)*.05;
+  if(st.rec&&ftAvg>28&&now-slowLogged>60000){slowLogged=now;st.diag.push(mmss((now-st.t0)/1000)+'  phone slow: '+Math.round(ftAvg)+' ms per frame')}
+}
+function drawFrame(now){
   const dt=Math.min((now-lastF)/1000,.1);lastF=now;
   st.ds+=(st.speed-st.ds)*Math.min(1,dt*5);
   st.dl+=(st.lean-st.dl)*Math.min(1,dt*12);
@@ -831,7 +776,6 @@ function frame(now){
     if(vid.currentTime!==st.vt){st.vt=vid.currentTime;st.vtT=now}
   }
   drawHUD(now);
-  requestAnimationFrame(frame);
 }
 
 /* ---------- recording ---------- */
@@ -851,12 +795,13 @@ function recStream(){
 }
 function startSeg(){
   const mime=pickMime();
-  const opt={videoBitsPerSecond:+S.bit*1e6,audioBitsPerSecond:128000};if(mime)opt.mimeType=mime;
+  const bps=(+S.bit||(H>=1080?14:8))*1e6,opt={videoBitsPerSecond:bps,audioBitsPerSecond:128000};if(mime)opt.mimeType=mime;
   const r=new MediaRecorder(recStream(),opt),parts=[],n=++part;
   r.ondataavailable=e=>{if(e.data&&e.data.size){parts.push(e.data);st.lastData=performance.now()}};
   r.onstop=()=>saveClip(new Blob(parts,{type:r.mimeType||mime||'video/webm'}),n);
+  r.onerror=e=>{st.diag.push(mmss((performance.now()-st.t0)/1000)+'  recorder error: '+(e.error&&e.error.name||'unknown'));if(st.rec&&recr===r){try{startSeg()}catch(x){}}};
   r.start(1000);recr=r;
-  clearTimeout(segT);segT=setTimeout(()=>{if(st.rec){const old=recr;startSeg();old.stop()}},+S.seg*60000);
+  clearTimeout(segT);segT=setTimeout(()=>{if(st.rec){const old=recr;startSeg();try{old.stop()}catch(e){}}},Math.min(+S.seg*60000,1.6e12/bps)); // max ~200 MB per clip in memory
 }
 function saveClip(blob,n){
   const ext=/mp4/.test(blob.type)?'mp4':'webm';
@@ -864,7 +809,7 @@ function saveClip(blob,n){
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   clips.push({name,url,blob,mb:(blob.size/1048576).toFixed(0)});
-  while(clips.length>3){const o=clips.shift();URL.revokeObjectURL(o.url)}
+  while(clips.length>1){const o=clips.shift();URL.revokeObjectURL(o.url)}
   toast('Saved '+name);renderClips();
   say(st.rec?'clipsaved':'saved');
 }
@@ -887,14 +832,14 @@ async function startRec(){
   st.lastData=0;st.warned=false;
   const d=new Date();rideId=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());
   Object.assign(st,{rec:true,t0:performance.now(),el:0,dist:0,mov:0,top:0,maxL:0,maxR:0,gMax:0,gMin:0,b060:null,
-    smooth:100,sSum:0,sN:0,jk:0,harsh:0,lastHarshD:0,inC:false,corners:0,hlLean:0,mDone:[],xpM:0,hl:[],log:[],banner:null,ending:false,
+    diag:[],smooth:100,sSum:0,sN:0,jk:0,harsh:0,lastHarshD:0,inC:false,corners:0,hlLean:0,mDone:[],xpM:0,hl:[],log:[],banner:null,ending:false,
     bootT:+S.boot&&+S.burn?performance.now():-1e9});
   lastD=null;part=0;route=[];org=null;gbuf=[];ggb=[];clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];
   try{startSeg()}catch(e){st.rec=false;return false}
   $('rec').classList.add('on');$('ctl').classList.add('dim');
   const t0=performance.now();
   while(performance.now()-t0<4500){await wait(250);
-    if(recr&&recr.state==='recording'&&st.lastData>t0&&vid.readyState>=2&&now()-st.vtT<1500)return true}
+    if(recr&&recr.state==='recording'&&vid.readyState>=2&&now()-st.vtT<1500&&(st.lastData>t0||now()-t0>3000))return true}
   return false;
 }
 function stopRec(quiet,force){
@@ -925,6 +870,7 @@ function showResults(r){
   const g=r.game;
   $('rgame').innerHTML=g?`<div class="gbox"><b>+${g.xp} XP · ${esc(g.rank)}${g.up?' · RANK UP!':''}</b><p>Smooth score ${Math.round(g.sm)} / 100 · Streak ${g.streak} day(s)</p><p>${g.missions.length?'Missions: '+g.missions.map(esc).join(', '):'No missions completed this ride.'}</p></div>`:'';
   $('rhl').innerHTML=lastRide.hl.length?lastRide.hl.map(h=>`<div class="hl">${mmss(h.t)}  ${esc(h.txt)}</div>`).join(''):'<p class="note">No highlights this ride.</p>';
+  $('rdiag').innerHTML=st.diag.length?`<h3>SYSTEM LOG</h3>${st.diag.map(d=>`<div class="hl">${esc(d)}</div>`).join('')}<p class="note">Send me this log if a warning comes again.</p>`:'';
   $('chapTxt').classList.add('hide');
   $('res').classList.remove('hide');
 }
@@ -1081,12 +1027,26 @@ async function toggle(){
   if(ok){beep(1320,120);await wait(160);beep(1760,160);say('confirmed')}
   else{if(st.rec)stopRec(true,true);for(let i=0;i<3;i++){beep(220,250);await wait(320)}say('failed')}
 }
-// watchdog: tells the rider if recording stops
-setInterval(()=>{
-  if(!st.rec)return;
-  const bad=!recr||recr.state!=='recording'||now()-st.lastData>6000||now()-st.vtT>5000;
-  if(bad&&!st.warned){st.warned=true;beep(220,400);say('lost')}
-  if(!bad&&st.warned){st.warned=false;say('back')}
+// watchdog: finds the cause, tries to fix it, then warns the rider
+let fixTry=0;
+setInterval(async()=>{
+  if(!st.rec||st.ending)return;
+  const t=now();let why='';
+  if(document.hidden)why='APP NOT ON SCREEN';
+  else if(!recr||recr.state!=='recording')why='RECORDER STOPPED';
+  else if(t-st.vtT>5000)why='CAMERA FROZEN';
+  else if(t-st.lastData>25000)why='NO VIDEO DATA';
+  const at=mmss((t-st.t0)/1000);
+  if(!why){fixTry=0;if(st.warned){st.warned=false;say('back');st.diag.push(at+'  recording OK again')}return}
+  if(fixTry<2&&!document.hidden){
+    fixTry++;st.diag.push(at+'  '+why+'  -> auto fix '+fixTry);
+    try{
+      if(why==='RECORDER STOPPED')startSeg();
+      else if(why==='CAMERA FROZEN'){await startCam();if(!+S.burn){const old=recr;startSeg();try{if(old&&old.state!=='inactive')old.stop()}catch(e){}}}
+    }catch(e){st.diag.push(at+'  fix failed: '+(e&&e.name||'error'))}
+    return;
+  }
+  if(!st.warned){st.warned=true;st.diag.push(at+'  '+why+'  -> WARNING');beep(220,400);say('lost');toast('Recording problem: '+why,6000)}
 },3000);
 // silent audio keeps the headset / Bluetooth button linked to this app
 function silentWav(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
@@ -1132,7 +1092,7 @@ $('go').onclick=async()=>{
   else toast('No GPS in this browser');
   try{await Promise.race([Promise.all([document.fonts.load('40px "Russo One"'),document.fonts.load('20px "Share Tech Mono"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   $('gate').classList.add('hide');$('ctl').classList.remove('hide');$('turn').classList.add('live');
-  requestAnimationFrame(frame);mediaKeys();detLoop();if(+S.lock)loadDet();
+  requestAnimationFrame(frame);mediaKeys();
   say('ready');
   toast('Tap REC, double tap the screen, or press a headset button',5000);
 };
@@ -1145,7 +1105,7 @@ $('cam').onclick=async()=>{
   camIdx=(camIdx+1)%cams.length;
   try{await startCam();toast(cams[camIdx].label||('Camera '+(camIdx+1)))}catch(e){toast('Cannot open this camera')}
 };
-const sel=['res','bit','seg','aud','burn','stamp','inv','exp','voice','hst','look','hcol','map','road','lock','lens','game','boot','endc'];
+const sel=['res','bit','seg','aud','burn','stamp','inv','exp','voice','hst','look','hcol','map','road','game','boot','endc'];
 $('menu').onclick=()=>{sel.forEach(n=>$('s_'+n).value=String(S[n]));renderHist();renderGame();$('sheet').classList.remove('hide')};
 $('sx').onclick=()=>$('sheet').classList.add('hide');
 $('rx').onclick=()=>$('res').classList.add('hide');
@@ -1156,9 +1116,11 @@ sel.forEach(n=>$('s_'+n).addEventListener('change',async e=>{
   if(n==='aud'){+S.aud?startMic():stopMic()}
   if(n==='inv'){st.dl=0}
   if(n==='exp'){camTune()}
-  if(n==='lock'&&+S.lock)loadDet()
   if(n==='voice'&&+S.voice)say('voiceon')
 }));
+addEventListener('error',e=>{try{if(st.rec&&st.diag.length<50)st.diag.push(mmss((performance.now()-st.t0)/1000)+'  error: '+e.message)}catch(x){}});
+addEventListener('unhandledrejection',e=>{try{e.preventDefault();if(st.rec&&st.diag.length<50)st.diag.push(mmss((performance.now()-st.t0)/1000)+'  error: '+(e.reason&&e.reason.message||e.reason))}catch(x){}});
+setInterval(async()=>{if(started&&document.visibilityState==='visible'&&(!wake||wake.released)){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}},20000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
