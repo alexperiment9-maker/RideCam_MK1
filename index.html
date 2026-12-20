@@ -10,9 +10,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
 <style>
-:root{--or:#ff8a00;--ye:#ffcc33;--rd:#ff3b1f;--bg:#000;--pn:rgba(10,10,12,.92)}
+:root{--or:#ff8a00;--ye:#ffcc33;--rd:#ff3b1f;--bg:#000;--pn:#0a0a0c}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:500 16px "Chakra Petch",Arial,sans-serif;user-select:none;touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -89,13 +89,20 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
   <div class="row"><label for="s_aud">Sound</label><select id="s_aud"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_burn">HUD in video</label><select id="s_burn"><option value="1">Yes (HUD burned in)</option><option value="0">No (clean video)</option></select></div>
   <div class="row"><label for="s_stamp">Body cam date stamp</label><select id="s_stamp"><option value="1">On</option><option value="0">Off</option></select></div>
-  <div class="row"><label for="s_hst">HUD style</label><select id="s_hst"><option value="1">Tactical (targeting cam)</option><option value="0">Racer (arcade)</option></select></div>
-  <div class="row"><label for="s_look">Video look</label><select id="s_look"><option value="0">Normal colour</option><option value="1">White hot (mono)</option><option value="2">Black hot (inverted)</option><option value="3">Thermal colour</option></select></div>
-  <div class="row"><label for="s_hcol">HUD colour</label><select id="s_hcol"><option value="0">White</option><option value="1">Amber</option><option value="2">Green</option></select></div>
+  <div class="row"><label for="s_hst">HUD style</label><select id="s_hst"><option value="1">Tactical (targeting cam)</option><option value="0">Racer (arcade)</option><option value="4">Pro telemetry (broadcast)</option><option value="2">Minimal (clean)</option><option value="3">Cinematic (clean, letterbox)</option><option value="5">Off (clean video)</option></select></div>
+  <div class="row"><label for="s_look">Video look</label><select id="s_look"><option value="0">Normal colour</option><option value="4">Film (clean grade)</option><option value="5">Vivid (clean)</option><option value="1">White hot (mono)</option><option value="2">Black hot (inverted)</option><option value="3">Thermal colour</option></select></div>
+  <div class="row"><label for="s_hcol">HUD colour</label><select id="s_hcol"><option value="0">White</option><option value="3">Red</option><option value="1">Amber</option><option value="2">Green</option></select></div>
+  <div class="row"><label for="s_map">Radar map</label><select id="s_map"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_game">Game mode (missions + XP)</label><select id="s_game"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_boot">Boot intro in video</label><select id="s_boot"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><label for="s_endc">End card in video</label><select id="s_endc"><option value="1">On</option><option value="0">Off</option></select></div>
   <div class="row"><label for="s_voice">Voice guide</label><select id="s_voice"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="row"><span>Voice pack (your clips)</span><button class="btn" id="vpOpen">OPEN VOICE PACK</button></div>
   <div class="row"><label for="s_exp">Exposure</label><select id="s_exp"><option value="1">Smart (road + sky balance)</option><option value="0">Phone auto only</option></select></div>
   <div class="row"><label for="s_inv">Lean direction</label><select id="s_inv"><option value="0">Normal</option><option value="1">Flip L / R</option></select></div>
   <p class="note">Change quality and sound only when you are not recording.</p>
+  <h3>RIDER PROFILE</h3>
+  <div id="gstat"></div>
   <h3>RIDE HISTORY</h3>
   <div id="hist"></div>
 </div>
@@ -104,23 +111,60 @@ button,select{font:700 15px "Chakra Petch",Arial,sans-serif;color:#fff;cursor:po
   <button class="x" id="rx">NEW RIDE</button>
   <h2>RIDE COMPLETE</h2>
   <div class="grid" id="rgrid"></div>
+  <div id="rgame"></div>
+  <h3>HIGHLIGHTS</h3>
+  <div id="rhl"></div>
+  <div class="bar"><button class="btn" id="chapBtn">COPY YOUTUBE CHAPTERS</button><button class="btn" id="gpxBtn">EXPORT GPX</button><button class="btn" id="csvBtn">EXPORT CSV</button></div>
+  <textarea id="chapTxt" class="hide" rows="6" readonly></textarea>
   <h3>VIDEO CLIPS</h3>
   <div id="clips"></div>
   <p class="note">Clips save to Downloads. If Chrome asks "allow multiple downloads", tap Allow.</p>
 </div>
 
+<style>
+.btn{background:var(--or);color:#000;border:0;padding:10px 14px;min-height:44px;font-weight:700}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+#chapTxt{width:100%;margin-top:10px;background:#111;color:#fff;border:1px solid var(--or);font:14px "Share Tech Mono",monospace;padding:8px}
+.hl{font:15px "Share Tech Mono",monospace;padding:5px 0;border-bottom:1px solid #222;color:#ddd}
+.gbox{margin-top:16px;background:#111;border-left:4px solid var(--ye);padding:12px 14px}
+.gbox b{font:italic 22px "Russo One",Arial,sans-serif;color:var(--ye)}
+.gbox p{margin-top:6px;color:#ddd}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #333}
+.vrow .t{font-size:15px}.vrow .s{font-size:12px;color:#9f9}.vrow .s.no{color:#999}
+.vrow .b{display:flex;gap:6px;flex-wrap:wrap}
+.vrow .b button{background:#222;border:1px solid var(--or);padding:8px 10px;min-height:40px;font-size:13px}
+.vrow .b button.live{background:var(--rd);border-color:#fff;animation:pulse .5s infinite alternate}
+.vset{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;margin-top:12px}
+.vset select,.vset input{width:100%;min-height:44px;background:#111;color:#fff;border:1px solid var(--or);font-size:16px}
+</style>
+<div id="voicep" class="panel hide">
+  <button class="x" id="vx">CLOSE</button>
+  <h2>VOICE PACK</h2>
+  <p class="note">Recorded clips play first. A line with no clip uses the phone voice.</p>
+  <h3>PHONE VOICE</h3>
+  <div class="vset">
+    <label for="v_name">Voice</label><select id="v_name"></select>
+    <label for="v_rate">Speed</label><input id="v_rate" type="range" min="0.6" max="1.6" step="0.05">
+    <label for="v_pitch">Pitch</label><input id="v_pitch" type="range" min="0.5" max="1.5" step="0.05">
+  </div>
+  <div class="bar"><button class="btn" id="vTest">TEST VOICE</button><button class="btn" id="vCopy">COPY ALL LINES</button></div>
+  <h3>RECORDED LINES</h3>
+  <p class="note">Tap REC, play the line from another phone or laptop near this phone, then tap STOP. Or tap FILE to import an audio file. The app cuts the silence and sets the volume.</p>
+  <div id="vlist"></div>
+  <input type="file" id="vfile" accept="audio/*" class="hide">
+</div>
 <script>
 {
 const $=i=>document.getElementById(i);
 const cv=$('cv'),cx=cv.getContext('2d',{alpha:false});
 const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');
-const DEF={res:720,bit:6,seg:5,aud:1,burn:1,stamp:1,inv:0,exp:1,voice:1,hst:1,look:1,hcol:0};
+const DEF={res:720,bit:6,seg:5,aud:1,burn:1,stamp:1,inv:0,exp:1,voice:1,hst:1,look:1,hcol:0,map:1,game:1,boot:1,endc:1,vname:'',vrate:1,vpitch:1};
 let S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rcmk1.set')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('rcmk1.set',JSON.stringify(S))}catch(e){}};
 
 const st={v:0,speed:0,ds:0,lean:0,dl:0,raw:0,maxL:0,maxR:0,top:0,dist:0,mov:0,t0:0,el:0,rec:false,
-  g:0,gMax:0,gMin:0,hdg:null,alt:null,acc:null,zeroT:null,armed:false,b060:null,flash:0,flashTxt:'',cd:'',lastData:0,lat:null,lon:null,warned:false,vt:-1,vtT:0,keyOk:false};
+  g:0,gMax:0,gMin:0,hdg:null,alt:null,acc:null,zeroT:null,armed:false,b060:null,flash:0,flashTxt:'',cd:'',lastData:0,lat:null,lon:null,smooth:100,sSum:0,sN:0,jk:0,pg:0,inH:false,harsh:0,lastHarshD:0,inC:false,cT:0,cPk:0,cSide:'',cDirty:false,corners:0,hlLean:0,mDone:[],xpM:0,hl:[],log:[],banner:null,bootT:-1e9,ending:false,endT:0,warned:false,vt:-1,vtT:0,keyOk:false};
 let W=1280,H=720,k=1,camStream=null,micTrack=null,cams=[],camIdx=-1,wake=null,haveAcc=false,gpsYaw=null,started=false;
 
 function toast(m,ms=2600){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms)}
@@ -214,17 +258,39 @@ function onMotion(e){
   if(st.rec&&st.speed>10){
     if(st.lean<0)st.maxL=Math.max(st.maxL,-st.lean);else st.maxR=Math.max(st.maxR,st.lean);
     st.gMax=Math.max(st.gMax,st.g);st.gMin=Math.min(st.gMin,st.g);
+    // smoothness score (0-100): low jerk + no harsh G = smooth
+    const j=(st.g-st.pg)/dt;st.jk+=(j-st.jk)*(1-Math.exp(-dt/.25));
+    const inst=Math.max(0,Math.min(100,100-Math.abs(st.jk)*35-Math.max(0,Math.abs(st.g)-.35)*200));
+    st.smooth+=(inst-st.smooth)*(1-Math.exp(-dt/3));st.sSum+=st.smooth*dt;st.sN+=dt;
+    if(st.g<-.5&&!st.inH){st.inH=true;st.harsh++;st.lastHarshD=st.dist;if(st.inC)st.cDirty=true;addHL('HARD BRAKE '+st.g.toFixed(2)+' G')}
+    if(st.g>-.3)st.inH=false;
+    const al=Math.abs(st.lean);
+    if(al>15&&!st.inC){st.inC=true;st.cT=now;st.cPk=0;st.cDirty=false}
+    if(st.inC){
+      if(al>st.cPk){st.cPk=al;st.cSide=st.lean<0?'L':'R'}
+      if(al<5){
+        if(now-st.cT>1200&&!st.cDirty)st.corners++;
+        if(st.cPk>=25&&st.cPk>st.hlLean+2){st.hlLean=st.cPk;addHL('LEAN '+st.cSide+' '+Math.round(st.cPk)+'°')}
+        st.inC=false;
+      }
+    }
   }
+  st.pg=st.g;
 }
 function zero(q){st.raw=0;st.lean=0;st.dl=0;up=null;if(!q)toast('Lean set to 0. Keep the bike upright.')}
 
 /* ---------- GPS: speed, distance, heading ---------- */
-let lastP=null,lastD=null,lastH=null;
+let lastP=null,lastD=null,lastH=null,org=null,route=[],gbuf=[],ggb=[];
 function hav(a,b){const R=6371e3,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lon-a.lon)*r;
   const x=Math.sin(dLa/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function onPos(p){
   const c=p.coords,fx={lat:c.latitude,lon:c.longitude,t:p.timestamp};
   st.acc=c.accuracy;st.lat=c.latitude;st.lon=c.longitude;
+  if(c.accuracy<=30){
+    if(!org)org={lat:c.latitude,lon:c.longitude,cl:Math.cos(c.latitude*Math.PI/180)};
+    const px=(c.longitude-org.lon)*org.cl*111320,py=(c.latitude-org.lat)*110540,lp=route[route.length-1];
+    if(!lp||Math.hypot(px-lp.x,py-lp.y)>5){route.push({x:px,y:py});if(route.length>4000)route=route.filter((_,i)=>i%2===0)}
+  }
   let sp=(c.speed!=null&&!isNaN(c.speed))?c.speed:null;
   if(lastP){const dt=(fx.t-lastP.t)/1000;if(dt>0){
     if(sp==null)sp=hav(lastP,fx)/dt;
@@ -250,7 +316,7 @@ function onPos(p){
     const s=(fx.t-st.zeroT)/1000;
     if(s>30)st.armed=false;
     else if(kmh>=60){st.armed=false;if(st.rec&&(st.b060==null||s<st.b060))st.b060=s;
-      st.flash=performance.now()+4000;st.flashTxt='0-60  '+s.toFixed(1)+' S'}
+      st.banner={t:performance.now(),a:'0-60 KM/H',b:s.toFixed(1)+' SECONDS'};addHL('0-60 IN '+s.toFixed(1)+' S')}
   }
 }
 
@@ -267,8 +333,10 @@ vec3 pal(float x){vec3 a=vec3(.02,.02,.15),b=vec3(.1,.2,.95),c=vec3(.1,.85,.25),
 void main(){vec3 c=texture2D(t,of+v*sc).rgb*g;float y=dot(c,vec3(.299,.587,.114));vec3 o=c;
  if(m>.5&&m<1.5)o=vec3(smoothstep(.04,.96,y));
  else if(m>1.5&&m<2.5)o=vec3(1.-smoothstep(.04,.96,y));
- else if(m>2.5)o=pal(smoothstep(.06,.94,y));
- if(m>.5){o+=(h(v*vec2(1280.,720.)+tm)-.5)*.07;float d=distance(v,vec2(.5));o*=1.-.6*d*d;}
+ else if(m>2.5&&m<3.5)o=pal(smoothstep(.06,.94,y));
+ else if(m>3.5&&m<4.5){vec3 f=mix(vec3(y),c,.88);f=f+vec3(-.02,.005,.035)*(1.-y)+vec3(.045,.012,-.03)*y;f=clamp(f,0.,1.);o=f*f*(3.-2.*f)*.35+f*.65;}
+ else if(m>4.5){o=mix(vec3(y),c,1.28);o=(o-.5)*1.08+.5;}
+ if(m>.5&&m<4.5){o+=(h(v*vec2(1280.,720.)+tm)-.5)*.07;float d=distance(v,vec2(.5));o*=1.-.6*d*d;}
  gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
     const sh=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
     const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
@@ -404,7 +472,7 @@ function stamp(now){
 
 /* ---------- tactical (targeting cam) HUD ---------- */
 const MF=s=>`${s*k}px "Share Tech Mono","Courier New",monospace`;
-const HCOL=()=>['#f2f2f2','#ffb000','#7dff7a'][+S.hcol]||'#f2f2f2';
+const HCOL=()=>['#f2f2f2','#ffb000','#7dff7a','#ff3b30'][+S.hcol]||'#f2f2f2';
 function M(t,x,y,size,al='left',col){cx.font=MF(size);cx.textAlign=al;cx.textBaseline='alphabetic';
   if(col!=='#000'){const sb=cx.shadowBlur;cx.shadowBlur=0;cx.lineWidth=3.2*k;cx.strokeStyle='rgba(0,0,0,.75)';cx.lineJoin='round';cx.strokeText(t,x,y);cx.shadowBlur=sb;cx.strokeStyle=HCOL();cx.lineWidth=1.6*k}
   cx.fillStyle=col||HCOL();cx.fillText(t,x,y)}
@@ -454,7 +522,7 @@ function drawTac(now){
   M('<',tx+16*k,cym+7*k,20);cx.font=MF(24);const sv=String(Math.round(spd));
   cx.strokeRect(tx+30*k,cym-17*k,Math.max(54*k,cx.measureText(sv).width+14*k),32*k);M(sv,tx+37*k,cym+8*k,24);
   // right: G scale (-1..+1)
-  const gx=W-130*k,gt=H*.28,gb=H*.66,gm=(gt+gb)/2,gs=(gb-gt)/2;
+  const gx=W-130*k,gt=H*.38,gb=H*.70,gm=(gt+gb)/2,gs=(gb-gt)/2;
   M('G',gx,gt-12*k,15,'center');L(gx,gt,gx,gb);
   for(let i=-10;i<=10;i++){const y=gm-i/10*gs;L(gx-(i%5===0?12:6)*k,y,gx,y);if(i%5===0)M((i>0?'+':'')+(i/10).toFixed(1),gx-16*k,y+5*k,13,'right')}
   const gy=gm-Math.max(-1,Math.min(1,st.g))*gs;
@@ -472,22 +540,181 @@ function drawTac(now){
   const lx=24*k;let ly=H-150*k;
   ['RIDE','T    '+fmtT(st.el),'DST  '+(st.dist/1000).toFixed(2)+' KM','AVG  '+Math.round(st.mov>5?st.dist/st.mov*3.6:0)+' KMH','TOP  '+Math.round(st.top)+' KMH']
     .forEach((t,i)=>M(t,lx,ly+i*26*k,i?18:17));
+  drawMap(W-170*k,100*k,130*k,C,false);
   // bottom right: bike block
-  const rx=W-250*k;ly=H-176*k;
+  const rx=W-250*k;ly=H-176*k-(+S.game&&st.rec?26*k:0);
   const gps=st.acc==null?'NO FIX':st.acc<=15?'±'+Math.round(st.acc)+' M':'WEAK';
   ['BIKE','SPD  '+Math.round(spd)+' KMH','LEAN '+(st.dl<-1?'L':st.dl>1?'R':'')+lean+'°','MAX  L'+Math.round(st.maxL)+'° R'+Math.round(st.maxR)+'°',
-   'G    '+(st.g>=0?'+':'')+st.g.toFixed(2),'0-60 '+(st.b060==null?'--':st.b060.toFixed(1)+' S'),'GPS  '+gps]
+   'G    '+(st.g>=0?'+':'')+st.g.toFixed(2),'0-60 '+(st.b060==null?'--':st.b060.toFixed(1)+' S'),'GPS  '+gps].concat(+S.game&&st.rec?['SCR  '+Math.round(st.smooth)+' / 100']:[])
     .forEach((t,i)=>M(t,rx,ly+i*26*k,i?18:17));
   // countdown
   if(st.cd){M(st.cd,cxm,cym-150*k,90,'center');M('SIT STRAIGHT / BIKE UPRIGHT',cxm,cym+150*k,20,'center')}
   cx.restore();
 }
-function drawHUD(now){
-  if(+S.hst){drawTac(now);return}
+function drawRacer(now){
   if(+S.stamp)stamp(now);
   topLeft(now);topRight();leanMeter();speedo();
+  drawMap(20*k,196*k,150*k,OR,true);
+  if(+S.game&&st.rec){panel(W-330*k,184*k,200*k,44*k);T('SMOOTH',W-306*k,213*k,F2(14),OR);T(String(Math.round(st.smooth)),W-220*k,215*k,F1(24),'#fff')}
   if(st.cd){T(st.cd,W/2,H/2+40*k,F1(150),YE,'center','alphabetic',24);T('SIT STRAIGHT  ·  BIKE UPRIGHT',W/2,H/2+84*k,F2(22),'#fff','center')}
   if(now<st.flash){T(st.flashTxt,W/2,78*k,F1(32),YE,'center','alphabetic',18)}
+}
+
+/* ---------- shared widgets ---------- */
+const RJ=(s,w=600)=>`${w} ${s*k}px "Rajdhani","Arial Narrow",Arial,sans-serif`;
+const ACC=()=>['#ffffff','#ffb000','#7dff7a','#ff3b30'][+S.hcol]||'#ffffff';
+function TX(t,x,y,font,col='#fff',al='left',ls=0){cx.font=font;cx.textAlign=al;cx.textBaseline='alphabetic';cx.fillStyle=col;
+  try{cx.letterSpacing=ls?ls*k+'px':'0px'}catch(e){}
+  cx.shadowColor='rgba(0,0,0,.65)';cx.shadowBlur=6*k;cx.fillText(t,x,y);cx.shadowBlur=0;try{cx.letterSpacing='0px'}catch(e){}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function drawMap(x,y,sz,col,round){
+  if(!+S.map)return;
+  const c=x+sz/2,cy0=y+sz/2,Rr=sz/2;
+  cx.save();cx.beginPath();if(round)cx.arc(c,cy0,Rr,0,Math.PI*2);else cx.rect(x,y,sz,sz);
+  cx.fillStyle='rgba(0,0,0,.45)';cx.fill();cx.strokeStyle=col;cx.lineWidth=1.5*k;cx.stroke();cx.clip();
+  cx.globalAlpha=.3;cx.lineWidth=1*k;
+  for(const f of[.33,.66]){cx.beginPath();cx.arc(c,cy0,Rr*f,0,Math.PI*2);cx.stroke()}
+  cx.beginPath();cx.moveTo(c-Rr,cy0);cx.lineTo(c+Rr,cy0);cx.moveTo(c,cy0-Rr);cx.lineTo(c,cy0+Rr);cx.stroke();
+  // radar sweep
+  const sw=(performance.now()/2500%1)*Math.PI*2,gr=cx.createRadialGradient(c,cy0,0,c,cy0,Rr);
+  cx.globalAlpha=.18;cx.fillStyle=col;cx.beginPath();cx.moveTo(c,cy0);cx.arc(c,cy0,Rr,sw-.5,sw);cx.closePath();cx.fill();
+  cx.globalAlpha=1;
+  const mr=300+st.ds*6,sc=Rr/mr;
+  if(route.length>1){const lp=route[route.length-1];cx.strokeStyle=col;cx.lineWidth=2.2*k;cx.lineJoin='round';cx.beginPath();
+    route.forEach((p,i)=>{const px=c+(p.x-lp.x)*sc,py=cy0-(p.y-lp.y)*sc;i?cx.lineTo(px,py):cx.moveTo(px,py)});cx.stroke()}
+  cx.translate(c,cy0);cx.rotate((st.hdg||0)*Math.PI/180);cx.fillStyle='#fff';
+  cx.beginPath();cx.moveTo(0,-8*k);cx.lineTo(5.5*k,6*k);cx.lineTo(0,3*k);cx.lineTo(-5.5*k,6*k);cx.closePath();cx.fill();
+  cx.restore();
+  TX('N',c,y+14*k,RJ(13,700),col,'center');TX(Math.round(mr/100)*100+' M',c,y+sz-6*k,RJ(11,600),'rgba(255,255,255,.8)','center');
+}
+function sampleGraph(){gbuf.push({s:st.ds,l:st.dl});if(gbuf.length>120)gbuf.shift();ggb.push({x:Math.tan(Math.max(-60,Math.min(60,st.dl))*Math.PI/180),y:st.g});if(ggb.length>24)ggb.shift()}
+setInterval(sampleGraph,500);
+function drawGraph(x,y,w,h,col){
+  rr(x,y,w,h,10*k);cx.fillStyle='rgba(8,10,14,.62)';cx.fill();
+  cx.strokeStyle='rgba(255,255,255,.15)';cx.lineWidth=1*k;cx.beginPath();cx.moveTo(x+8*k,y+h/2);cx.lineTo(x+w-8*k,y+h/2);cx.stroke();
+  if(gbuf.length>1){
+    const mx=Math.max(100,...gbuf.map(p=>p.s)),n=120,px=i=>x+8*k+(w-16*k)*(i+n-gbuf.length)/(n-1);
+    cx.lineWidth=2*k;cx.strokeStyle='#fff';cx.beginPath();gbuf.forEach((p,i)=>{const yy=y+h-6*k-(h-12*k)*p.s/mx;i?cx.lineTo(px(i),yy):cx.moveTo(px(i),yy)});cx.stroke();
+    const wh=col==='#ffffff';cx.strokeStyle=wh?'rgba(255,255,255,.6)':col;if(wh)cx.setLineDash([6*k,4*k]);
+    cx.beginPath();gbuf.forEach((p,i)=>{const yy=y+h/2-(h/2-6*k)*p.l/60;i?cx.lineTo(px(i),yy):cx.moveTo(px(i),yy)});cx.stroke();cx.setLineDash([]);
+  }
+  TX('SPEED',x+12*k,y+16*k,RJ(12,700),'#fff');TX('LEAN',x+62*k,y+16*k,RJ(12,700),col);TX('60 S',x+w-10*k,y+16*k,RJ(12,600),'rgba(255,255,255,.6)','right');
+}
+function chip(x,y,txt,col,dot){cx.font=RJ(18,700);const w=cx.measureText(txt).width+(dot?40:24)*k;rr(x,y,w,32*k,16*k);cx.fillStyle='rgba(8,10,14,.62)';cx.fill();
+  if(dot){cx.fillStyle=dot;cx.beginPath();cx.arc(x+18*k,y+16*k,5*k,0,Math.PI*2);cx.fill()}
+  TX(txt,x+(dot?30:12)*k,y+22*k,RJ(18,700),col);return w}
+const leanTxt=()=>(st.dl<-1?'L ':st.dl>1?'R ':'')+Math.round(Math.abs(st.dl))+'°';
+
+/* Pro telemetry: broadcast style */
+function drawPro(now){
+  const A=ACC(),blink=Math.floor(now/600)%2===0;
+  let x=24*k;x+=chip(x,20*k,st.rec?'REC  '+fmtT(st.el):'READY',st.rec?'#fff':'#bbb',st.rec?(blink?RD:'rgba(255,59,31,.4)'):'#777')+8*k;
+  x+=chip(x,20*k,(st.dist/1000).toFixed(2)+' KM','#fff')+8*k;
+  if(+S.game&&st.rec)chip(x,20*k,'SMOOTH '+Math.round(st.smooth),A);
+  drawMap(W-184*k,20*k,160*k,A,true);
+  const px=24*k,py=H-190*k,pw=540*k,ph=166*k;
+  drawGraph(px,py-72*k,pw,62*k,A);
+  rr(px,py,pw,ph,14*k);cx.fillStyle='rgba(8,10,14,.68)';cx.fill();cx.fillStyle=A;cx.fillRect(px,py+18*k,4*k,ph-36*k);
+  TX(String(Math.round(st.ds)),px+24*k,py+92*k,RJ(84,700),'#fff');
+  TX('KM/H',px+26*k,py+118*k,RJ(16,700),A,'left',2);
+  TX('TOP '+Math.round(st.top)+'   AVG '+Math.round(st.mov>5?st.dist/st.mov*3.6:0),px+26*k,py+146*k,RJ(15,600),'rgba(255,255,255,.8)');
+  // lean gauge
+  const lx=px+262*k,ly=py+96*k,r=62*k,deg=Math.PI/180;
+  cx.lineCap='round';cx.lineWidth=8*k;cx.strokeStyle='rgba(255,255,255,.15)';cx.beginPath();cx.arc(lx,ly,r,-Math.PI/2-60*deg,-Math.PI/2+60*deg);cx.stroke();
+  const ld=Math.max(-60,Math.min(60,st.dl));cx.strokeStyle=Math.abs(ld)>=45?RD:A;cx.beginPath();cx.arc(lx,ly,r,Math.min(-Math.PI/2,-Math.PI/2+ld*deg),Math.max(-Math.PI/2,-Math.PI/2+ld*deg));cx.stroke();cx.lineCap='butt';
+  for(const m of[st.maxL&&-st.maxL,st.maxR]){if(!m)continue;const a=-Math.PI/2+Math.max(-60,Math.min(60,m))*deg;cx.strokeStyle=YE;cx.lineWidth=3*k;cx.beginPath();cx.moveTo(lx+Math.cos(a)*(r-9*k),ly+Math.sin(a)*(r-9*k));cx.lineTo(lx+Math.cos(a)*(r+9*k),ly+Math.sin(a)*(r+9*k));cx.stroke()}
+  TX(leanTxt(),lx,ly+4*k,RJ(34,700),'#fff','center');
+  TX('LEAN',lx,ly+28*k,RJ(13,700),A,'center',2);
+  TX('MAX L'+Math.round(st.maxL)+'°  R'+Math.round(st.maxR)+'°',lx,py+152*k,RJ(14,600),'rgba(255,255,255,.8)','center');
+  // G-G circle
+  const gx=px+452*k,gy=py+78*k,gr=54*k;
+  cx.strokeStyle='rgba(255,255,255,.25)';cx.lineWidth=1*k;for(const f of[.5,1]){cx.beginPath();cx.arc(gx,gy,gr*f,0,Math.PI*2);cx.stroke()}
+  cx.beginPath();cx.moveTo(gx-gr,gy);cx.lineTo(gx+gr,gy);cx.moveTo(gx,gy-gr);cx.lineTo(gx,gy+gr);cx.stroke();
+  ggb.forEach((p,i)=>{cx.globalAlpha=(i+1)/ggb.length*.6;cx.fillStyle=A;cx.beginPath();cx.arc(gx+Math.max(-1.2,Math.min(1.2,p.x))*gr,gy-Math.max(-1.2,Math.min(1.2,p.y))*gr,3*k,0,Math.PI*2);cx.fill()});cx.globalAlpha=1;
+  const lat=Math.tan(Math.max(-60,Math.min(60,st.dl))*deg);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(gx+Math.max(-1.2,Math.min(1.2,lat))*gr,gy-Math.max(-1.2,Math.min(1.2,st.g))*gr,6*k,0,Math.PI*2);cx.fill();
+  TX('G  '+(st.g>=0?'+':'')+st.g.toFixed(2),gx,py+152*k,RJ(15,700),'#fff','center');
+  if(+S.stamp)stampClean(W/2,36*k,'center');
+}
+function stampClean(x,y,al){const d=new Date();TX(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'  '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),x,y,RJ(16,600),'rgba(255,255,255,.85)',al,1)}
+
+/* Minimal: clean, small, corners only */
+function drawMin(now){
+  const A=ACC();
+  let gr=cx.createLinearGradient(0,H-200*k,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.5)');cx.fillStyle=gr;cx.fillRect(0,H-200*k,W,200*k);
+  gr=cx.createLinearGradient(0,0,0,120*k);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.fillRect(0,0,W,120*k);
+  if(+S.stamp)stampClean(28*k,40*k,'left');
+  const blink=Math.floor(now/600)%2===0;
+  if(st.rec){cx.fillStyle=blink?RD:'rgba(255,59,31,.35)';cx.beginPath();cx.arc(W-150*k,36*k,6*k,0,Math.PI*2);cx.fill()}
+  TX(fmtT(st.el),W-28*k,44*k,RJ(28,600),'#fff','right');
+  TX((st.dist/1000).toFixed(2)+' km',W-28*k,72*k,RJ(20,500),'rgba(255,255,255,.85)','right');
+  if(+S.game&&st.rec)TX('smooth '+Math.round(st.smooth),W-28*k,96*k,RJ(17,600),A,'right');
+  const sp=String(Math.round(st.ds));TX(sp,30*k,H-62*k,RJ(104,700),'#fff');
+  cx.font=RJ(104,700);TX('km/h',30*k+cx.measureText(sp).width+10*k,H-66*k,RJ(20,600),A);
+  const bx=32*k,bw=220*k,by=H-36*k,f=Math.max(-1,Math.min(1,st.dl/60));
+  cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(bx,by-1*k,bw,2*k);cx.fillRect(bx+bw/2-1*k,by-7*k,2*k,14*k);
+  cx.fillStyle=A;const cxp=bx+bw/2+f*bw/2;cx.fillRect(Math.min(cxp,bx+bw/2),by-2*k,Math.abs(cxp-bx-bw/2),4*k);
+  cx.beginPath();cx.arc(cxp,by,6*k,0,Math.PI*2);cx.fill();
+  TX('lean '+leanTxt(),bx+bw+16*k,by+6*k,RJ(18,600),'#fff');
+  drawMap(W-160*k,H-160*k,130*k,A,true);
+}
+
+/* Cinematic: 2.39:1 letterbox, data inside the bars */
+function drawCine(now){
+  const A=ACC(),bh=Math.max(40*k,Math.round((H-W/2.39)/2));
+  cx.fillStyle='#000';cx.fillRect(0,0,W,bh);cx.fillRect(0,H-bh,W,bh);
+  const ty=bh/2+7*k,by=H-bh/2+10*k,d=new Date();
+  if(+S.stamp)TX(pad(d.getDate())+' '+MON[d.getMonth()]+' '+d.getFullYear()+'   '+pad(d.getHours())+':'+pad(d.getMinutes()),40*k,ty,RJ(17,600),'rgba(255,255,255,.8)','left',3);
+  TX('RIDE CAM MK1',W/2,ty,RJ(15,700),'rgba(255,255,255,.55)','center',6);
+  if(st.rec){const blink=Math.floor(now/600)%2===0;cx.fillStyle=blink?RD:'rgba(255,59,31,.35)';cx.beginPath();cx.arc(W-168*k,ty-6*k,5*k,0,Math.PI*2);cx.fill()}
+  TX(fmtT(st.el),W-40*k,ty,RJ(20,600),'#fff','right',2);
+  const sp=String(Math.round(st.ds));TX(sp,40*k,by,RJ(44,700),'#fff');cx.font=RJ(44,700);
+  TX('KM/H',40*k+cx.measureText(sp).width+10*k,by,RJ(15,700),A,'left',3);
+  TX('LEAN  '+leanTxt()+(+S.game&&st.rec?'      SMOOTH  '+Math.round(st.smooth):''),W/2,by-4*k,RJ(20,600),'#fff','center',3);
+  TX((st.dist/1000).toFixed(2)+' KM',W-40*k,by-4*k,RJ(22,600),'#fff','right',3);
+}
+function drawOff(){if(+S.stamp)stampClean(28*k,40*k,'left')}
+
+/* overlays: banner, boot intro, end card, countdown */
+function drawBanner(now){
+  const b=st.banner;if(!b)return;const e=now-b.t;if(e>3800){st.banner=null;return}
+  const a=e<250?e/250:e>3300?(3800-e)/500:1,A=+S.hst===1?HCOL():ACC(),w=560*k,x=W/2-w/2,y=(+S.hst===3?Math.max(40*k,(H-W/2.39)/2):0)+112*k;
+  cx.save();cx.globalAlpha=a;rr(x,y,w,70*k,8*k);cx.fillStyle='rgba(0,0,0,.62)';cx.fill();
+  cx.fillStyle=A;cx.fillRect(x,y,w,3*k);cx.fillRect(x,y+67*k,w,3*k);
+  TX(b.a,W/2,y+32*k,RJ(26,700),A,'center',4);TX(b.b,W/2,y+58*k,RJ(20,600),'#fff','center',2);cx.restore();
+}
+const STYLE=['RACER','TACTICAL','MINIMAL','CINEMATIC','PRO TELEMETRY','CLEAN'],LOOK=['NORMAL','WHITE HOT','BLACK HOT','THERMAL','FILM','VIVID'];
+function drawBoot(now){
+  const e=now-st.bootT;if(e<0||e>3200)return;
+  const a=e>2600?1-(e-2600)/600:1,A=+S.hst===1?HCOL():ACC();
+  const lines=['RIDE CAM MK1  //  SYSTEM BOOT','CAM ......... '+H+'P  '+LOOK[+S.look],'IMU ......... LEAN ZERO  OK',
+    'GPS ......... '+(st.acc==null?'SEARCHING':'LOCK  ±'+Math.round(st.acc)+' M'),'HUD ......... '+STYLE[+S.hst],'REC ......... ACTIVE'];
+  cx.save();cx.globalAlpha=a;cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(0,0,W,H);
+  const x=W/2-250*k,y=H/2-110*k;
+  lines.forEach((t,i)=>{const s0=i*330;if(e<s0)return;const n=Math.min(t.length,Math.floor((e-s0)/14));M(t.slice(0,n),x,y+i*34*k,i?22:26,'left',i?'#fff':A)});
+  cx.strokeStyle=A;cx.lineWidth=1.5*k;cx.strokeRect(x,y+226*k,500*k,14*k);cx.fillStyle=A;cx.fillRect(x+3*k,y+229*k,494*k*Math.min(1,e/2500),8*k);
+  cx.restore();
+}
+function drawEnd(now){
+  if(!st.ending)return;const e=now-st.endT,a=Math.min(1,e/400),A=+S.hst===1?HCOL():ACC();
+  cx.save();cx.globalAlpha=a;cx.fillStyle='rgba(0,0,0,.72)';cx.fillRect(0,0,W,H);
+  TX('RIDE COMPLETE',W/2,H/2-150*k,RJ(52,700),A,'center',6);
+  const sm=st.sN?st.sSum/st.sN:0,items=[['TIME',fmtT(st.el)],['DISTANCE',(st.dist/1000).toFixed(2)+' KM'],['TOP SPEED',Math.round(st.top)+' KM/H'],
+    ['MAX LEAN','L'+Math.round(st.maxL)+'°  R'+Math.round(st.maxR)+'°'],['MAX BRAKE',st.gMin.toFixed(2)+' G'],['BEST 0-60',st.b060==null?'--':st.b060.toFixed(1)+' S']];
+  if(+S.game){items.push(['SMOOTH',Math.round(sm)+' / 100'],['XP',' +'+xpNow()],['RANK',rankOf(game.xp+xpNow())])}
+  items.forEach((it,i)=>{const col=i%3,row=Math.floor(i/3),x=W/2+(col-1)*300*k,y=H/2-70*k+row*92*k;
+    TX(it[0],x,y,RJ(16,700),A,'center',3);TX(it[1],x,y+38*k,RJ(34,700),'#fff','center')});
+  cx.restore();
+}
+function drawCountdown(){
+  if(!st.cd)return;const A=ACC();
+  TX(st.cd,W/2,H/2+50*k,RJ(170,700),A,'center');TX('SIT STRAIGHT  ·  BIKE UPRIGHT',W/2,H/2+100*k,RJ(24,700),'#fff','center',3);
+}
+function drawHUD(now){
+  const h=+S.hst;
+  if(h===1)drawTac(now);else if(h===0)drawRacer(now);else if(h===4)drawPro(now);else if(h===2)drawMin(now);else if(h===3)drawCine(now);else drawOff(now);
+  if(h>1)drawCountdown();
+  drawBanner(now);drawBoot(now);drawEnd(now);
 }
 
 let lastF=performance.now();
@@ -537,7 +764,7 @@ function saveClip(blob,n){
   clips.push({name,url,blob,mb:(blob.size/1048576).toFixed(0)});
   while(clips.length>3){const o=clips.shift();URL.revokeObjectURL(o.url)}
   toast('Saved '+name);renderClips();
-  say(st.rec?'Clip saved. Still recording.':'Video saved.');
+  say(st.rec?'clipsaved':'saved');
 }
 function renderClips(){
   const box=$('clips');box.innerHTML='';
@@ -557,8 +784,10 @@ async function startRec(){
   if(pickMime()===null){toast('This browser cannot record video');return false}
   st.lastData=0;st.warned=false;
   const d=new Date();rideId=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());
-  Object.assign(st,{rec:true,t0:performance.now(),el:0,dist:0,mov:0,top:0,maxL:0,maxR:0,gMax:0,gMin:0,b060:null});
-  lastD=null;part=0;clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];
+  Object.assign(st,{rec:true,t0:performance.now(),el:0,dist:0,mov:0,top:0,maxL:0,maxR:0,gMax:0,gMin:0,b060:null,
+    smooth:100,sSum:0,sN:0,jk:0,harsh:0,lastHarshD:0,inC:false,corners:0,hlLean:0,mDone:[],xpM:0,hl:[],log:[],banner:null,ending:false,
+    bootT:+S.boot&&+S.burn?performance.now():-1e9});
+  lastD=null;part=0;route=[];org=null;gbuf=[];ggb=[];clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];
   try{startSeg()}catch(e){st.rec=false;return false}
   $('rec').classList.add('on');$('ctl').classList.add('dim');
   const t0=performance.now();
@@ -566,12 +795,21 @@ async function startRec(){
     if(recr&&recr.state==='recording'&&st.lastData>t0&&vid.readyState>=2&&now()-st.vtT<1500)return true}
   return false;
 }
-function stopRec(quiet){
-  st.rec=false;if(!quiet)say('Recording stopped.');clearTimeout(segT);if(recr&&recr.state!=='inactive')recr.stop();recr=null;
+function stopRec(quiet,force){
+  if(!st.rec)return;
+  if(st.ending){finishRec();return}
+  if(!force&&+S.endc&&+S.burn){st.ending=true;st.endT=performance.now();if(!quiet)say('stopped');setTimeout(()=>{if(st.ending)finishRec()},4500);return}
+  if(!quiet)say('stopped');finishRec();
+}
+let lastRide=null;
+function finishRec(){
+  st.ending=false;st.rec=false;clearTimeout(segT);if(recr&&recr.state!=='inactive')recr.stop();recr=null;
   $('rec').classList.remove('on');$('ctl').classList.remove('dim');
   const avg=st.mov>5?st.dist/st.mov*3.6:0;
   const ride={id:rideId,time:st.el,dist:st.dist,top:st.top,avg,maxL:st.maxL,maxR:st.maxR,gMax:st.gMax,gMin:st.gMin,b060:st.b060};
   try{const h=JSON.parse(localStorage.getItem('rcmk1.rides')||'[]');h.unshift(ride);localStorage.setItem('rcmk1.rides',JSON.stringify(h.slice(0,30)))}catch(e){}
+  ride.game=finalizeGame();
+  lastRide={id:rideId,hl:st.hl.slice(),log:st.log.slice()};
   showResults(ride);
 }
 function statsHTML(r){
@@ -580,7 +818,14 @@ function statsHTML(r){
     ['BEST 0-60',r.b060==null?'--':r.b060.toFixed(1),'s']];
   return c.map(x=>`<div class="st"><span>${x[0]}</span><b>${x[1]}</b> <small>${x[2]}</small></div>`).join('');
 }
-function showResults(r){$('rgrid').innerHTML=statsHTML(r);renderClips();$('res').classList.remove('hide')}
+function showResults(r){
+  $('rgrid').innerHTML=statsHTML(r);renderClips();
+  const g=r.game;
+  $('rgame').innerHTML=g?`<div class="gbox"><b>+${g.xp} XP · ${esc(g.rank)}${g.up?' · RANK UP!':''}</b><p>Smooth score ${Math.round(g.sm)} / 100 · Streak ${g.streak} day(s)</p><p>${g.missions.length?'Missions: '+g.missions.map(esc).join(', '):'No missions completed this ride.'}</p></div>`:'';
+  $('rhl').innerHTML=lastRide.hl.length?lastRide.hl.map(h=>`<div class="hl">${mmss(h.t)}  ${esc(h.txt)}</div>`).join(''):'<p class="note">No highlights this ride.</p>';
+  $('chapTxt').classList.add('hide');
+  $('res').classList.remove('hide');
+}
 function renderHist(){
   let h=[];try{h=JSON.parse(localStorage.getItem('rcmk1.rides')||'[]')}catch(e){}
   $('hist').innerHTML=h.length?h.map(r=>`<div class="hist">${String(r.id).replace(/[^0-9_]/g,'')} — ${fmtT(+r.time)} · ${(+r.dist/1000).toFixed(1)} km · top ${Math.round(+r.top)} · lean L ${Math.round(+r.maxL)}° R ${Math.round(+r.maxR)}°</div>`).join(''):'<p class="note">No rides yet.</p>';
@@ -591,34 +836,155 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now();
 let ac=null,voiceEn=null;
 function beep(f=880,ms=140,v=.35){try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();
   const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
-function pickVoice(){const vs=speechSynthesis.getVoices();voiceEn=vs.find(v=>/en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
+function pickVoice(){const vs=speechSynthesis.getVoices();voiceEn=vs.find(v=>v.name===S.vname)||vs.find(v=>/en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t){return new Promise(res=>{
-  if(!+S.voice||!('speechSynthesis' in window)){res();return}
-  const u=new SpeechSynthesisUtterance(t);if(voiceEn)u.voice=voiceEn;u.lang=voiceEn?voiceEn.lang:'en-IN';u.rate=1;u.volume=1;
-  u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,7000)})}
+const LINES={ready:'Ride cam ready. Press the button to record.',getready:'Get ready. Sit straight and hold the bike upright.',
+  n3:'Three',n2:'Two',n1:'One',confirmed:'Lean set. Recording confirmed. Ride safe.',failed:'Warning. Recording failed. Check the phone.',
+  stopped:'Recording stopped.',saved:'Video saved.',clipsaved:'Clip saved. Still recording.',lost:'Warning. Recording has stopped. Check the phone.',
+  back:'Recording is back.',cancelled:'Cancelled.',mission:'Mission complete.',voiceon:'Voice guide on.'};
+const clipURL={};let vq=Promise.resolve();
+function say(key){vq=vq.then(()=>speakNow(key)).catch(()=>{});return vq}
+function speakNow(key){if(!+S.voice)return Promise.resolve();return clipURL[key]?playClip(clipURL[key]):tts(LINES[key]||key)}
+function playClip(u){return new Promise(res=>{const a=new Audio(u);a.volume=1;a.onended=a.onerror=()=>res();a.play().catch(()=>res());setTimeout(res,12000)})}
+function tts(t){return new Promise(res=>{
+  if(!('speechSynthesis' in window)){res();return}
+  const u=new SpeechSynthesisUtterance(t);if(voiceEn){u.voice=voiceEn;u.lang=voiceEn.lang}else u.lang='en-IN';
+  u.rate=+S.vrate||1;u.pitch=+S.vpitch||1;u.volume=1;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,8000)})}
+
+/* voice clips in IndexedDB */
+let dbp=null;
+function vdb(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('rcmk1',1);r.onupgradeneeded=()=>r.result.createObjectStore('voice');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function vop(mode,fn){const d=await vdb();return new Promise((res,rej)=>{const tx=d.transaction('voice',mode),q=fn(tx.objectStore('voice'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})}
+const vGet=k=>vop('readonly',o=>o.get(k)),vPut=(k,b)=>vop('readwrite',o=>o.put(b,k)),vDel=k=>vop('readwrite',o=>o.delete(k));
+(async()=>{for(const k in LINES){try{const b=await vGet(k);if(b)clipURL[k]=URL.createObjectURL(b)}catch(e){}}})();
+async function trimToWav(blob){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+    const buf=await ctx.decodeAudioData(await blob.arrayBuffer()),sr=buf.sampleRate,len=buf.length,ch=new Float32Array(len);
+    for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)ch[i]+=d[i]/buf.numberOfChannels}
+    let mx=0;for(let i=0;i<len;i++)mx=Math.max(mx,Math.abs(ch[i]));
+    if(mx<.005)throw new Error('silent');
+    const th=Math.max(.015,mx*.06);let a=0,b=len-1;while(a<b&&Math.abs(ch[a])<th)a++;while(b>a&&Math.abs(ch[b])<th)b--;
+    a=Math.max(0,a-Math.round(sr*.06));b=Math.min(len-1,b+Math.round(sr*.15));
+    const g=Math.min(6,.89/mx),n=b-a+1,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,ch[a+i]*g));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+    return new Blob([v],{type:'audio/wav'});
+  }finally{try{ctx.close()}catch(e){}}
+}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let vrec=null,vKey=null;
+function renderVoice(){
+  const box=$('vlist');box.innerHTML='';
+  for(const k in LINES){
+    const row=document.createElement('div');row.className='vrow';
+    const l=document.createElement('div');l.innerHTML=`<div class="t">${esc(LINES[k])}</div><div class="s ${clipURL[k]?'':'no'}">${clipURL[k]?'✓ recorded clip':'phone voice'}</div>`;
+    const b=document.createElement('div');b.className='b';
+    const mk=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=()=>fn(x);b.append(x);return x};
+    mk('REC',x=>recLine(k,x));mk('PLAY',()=>speakNow(k));mk('FILE',()=>{vKey=k;$('vfile').value='';$('vfile').click()});
+    if(clipURL[k])mk('DEL',async()=>{try{await vDel(k)}catch(e){}URL.revokeObjectURL(clipURL[k]);delete clipURL[k];renderVoice()});
+    row.append(l,b);box.append(row);
+  }
+}
+async function saveLine(k,blob){
+  try{const w=await trimToWav(blob);await vPut(k,w);if(clipURL[k])URL.revokeObjectURL(clipURL[k]);clipURL[k]=URL.createObjectURL(w);renderVoice();toast('Saved clip: '+LINES[k])}
+  catch(e){toast(e&&e.message==='silent'?'Clip is silent. Try again louder.':'Could not use this clip')}
+}
+async function recLine(k,btn){
+  if(vrec){vrec.stop();return}
+  let sm;try{sm=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast('Mic blocked');return}
+  const r=new MediaRecorder(sm),parts=[];
+  r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  r.onstop=()=>{sm.getTracks().forEach(t=>t.stop());vrec=null;btn.textContent='REC';btn.classList.remove('live');saveLine(k,new Blob(parts,{type:r.mimeType||'audio/webm'}))};
+  r.start();vrec=r;btn.textContent='STOP';btn.classList.add('live');setTimeout(()=>{if(vrec===r)r.stop()},12000);
+}
+function fillVoices(){
+  const sel2=$('v_name');if(!('speechSynthesis' in window)){sel2.innerHTML='<option>No phone voice</option>';return}
+  const vs=speechSynthesis.getVoices().slice().sort((a,b)=>(/^en/i.test(b.lang)-/^en/i.test(a.lang))||a.lang.localeCompare(b.lang));
+  sel2.innerHTML='<option value="">Auto (English India)</option>'+vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  sel2.value=S.vname||'';
+}
+$('vpOpen').onclick=()=>{fillVoices();$('v_rate').value=S.vrate;$('v_pitch').value=S.vpitch;renderVoice();$('voicep').classList.remove('hide')};
+$('vx').onclick=()=>{if(vrec)vrec.stop();$('voicep').classList.add('hide')};
+$('v_name').onchange=e=>{S.vname=e.target.value;saveS();pickVoice()};
+$('v_rate').oninput=e=>{S.vrate=+e.target.value;saveS()};
+$('v_pitch').oninput=e=>{S.vpitch=+e.target.value;saveS()};
+$('vTest').onclick=()=>{speechSynthesis.cancel();tts('Ride cam ready. Recording confirmed. Ride safe.')};
+$('vCopy').onclick=()=>{const t=Object.values(LINES).join('\n');navigator.clipboard.writeText(t).then(()=>toast('Lines copied')).catch(()=>toast('Copy not allowed'))};
+$('vfile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f&&vKey)saveLine(vKey,f)};
+
+/* ---------- game: XP, ranks, missions, highlights ---------- */
+let game={xp:0,rides:0,streak:0,lastDay:'',badges:{}};
+try{Object.assign(game,JSON.parse(localStorage.getItem('rcmk1.game')||'{}'))}catch(e){}
+const RANKS=[[0,'RECRUIT'],[1000,'OPERATOR'],[3000,'SPECIALIST'],[7000,'VETERAN'],[15000,'ACE']];
+function rankOf(xp){let r=RANKS[0][1];for(const x of RANKS)if(xp>=x[0])r=x[1];return r}
+const smAvg=()=>st.sN?st.sSum/st.sN:0;
+function xpNow(){return st.xpM+Math.round(st.dist/100)+(smAvg()>=80&&st.sN>300?100:0)}
+const MISSIONS=[['WARM UP',50,()=>st.dist>=5000],['SMOOTH OPERATOR',200,()=>st.dist-st.lastHarshD>=10000],['CORNER CARVER',200,()=>st.corners>=10],
+  ['STEADY HAND',250,()=>st.sN>=900&&smAvg()>=85],['LONG HAUL',300,()=>st.dist>=50000]];
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+function finalizeGame(){
+  if(!+S.game)return null;
+  const xp=xpNow(),before=rankOf(game.xp);game.xp+=xp;game.rides++;
+  if(st.dist>=2000){const d=new Date(),td=dkey(d),yd=dkey(new Date(d.getTime()-864e5));if(game.lastDay!==td){game.streak=game.lastDay===yd?game.streak+1:1;game.lastDay=td}}
+  st.mDone.forEach(n=>game.badges[n]=(game.badges[n]||0)+1);
+  try{localStorage.setItem('rcmk1.game',JSON.stringify(game))}catch(e){}
+  return {xp,sm:smAvg(),rank:rankOf(game.xp),up:rankOf(game.xp)!==before,missions:st.mDone.slice(),streak:game.streak};
+}
+function addHL(t){if(!st.rec)return;const s2=(performance.now()-st.t0)/1000,key=t.split(' ')[0],p=st.hl[st.hl.length-1];
+  if(p&&p.key===key&&s2-p.t<15)return;st.hl.push({t:s2,txt:t,key})}
+const mmss=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60;return (h?h+':'+pad(m):pad(m))+':'+pad(x)};
+setInterval(()=>{
+  if(!st.rec||st.ending)return;
+  if(st.lat!=null)st.log.push({t:(performance.now()-st.t0)/1000,ts:Date.now(),lat:st.lat,lon:st.lon,spd:st.speed,lean:st.lean,g:st.g,hdg:st.hdg,alt:st.alt});
+  if(+S.game)for(const [n,x,f] of MISSIONS)if(!st.mDone.includes(n)&&f()){
+    st.mDone.push(n);st.xpM+=x;st.banner={t:performance.now(),a:'MISSION COMPLETE',b:n+'   +'+x+' XP'};beep(990,120);say('mission');addHL('MISSION '+n)}
+},1000);
+function dlText(name,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
+$('chapBtn').onclick=()=>{
+  if(!lastRide)return;const out=['00:00 Start'];let last=0;
+  for(const h of lastRide.hl){if(h.t-last<10)continue;out.push(mmss(h.t)+' '+h.txt);last=h.t}
+  out.push(mmss((lastRide.log.length?lastRide.log[lastRide.log.length-1].t:last+10))+' Ride end');
+  const t=out.join('\n'),ta=$('chapTxt');ta.value=t;ta.classList.remove('hide');
+  navigator.clipboard.writeText(t).then(()=>toast('Chapters copied')).catch(()=>toast('Select the text and copy it'));
+};
+$('gpxBtn').onclick=()=>{
+  if(!lastRide||!lastRide.log.length){toast('No GPS data in this ride');return}
+  const pts=lastRide.log.map(p=>`<trkpt lat="${p.lat.toFixed(7)}" lon="${p.lon.toFixed(7)}">${p.alt!=null?`<ele>${p.alt.toFixed(1)}</ele>`:''}<time>${new Date(p.ts).toISOString()}</time><extensions><speed>${(p.spd/3.6).toFixed(2)}</speed><lean>${p.lean.toFixed(1)}</lean></extensions></trkpt>`).join('\n');
+  dlText('ride_'+lastRide.id+'.gpx',`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ride Cam MK1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ride ${lastRide.id}</name><trkseg>\n${pts}\n</trkseg></trk></gpx>`,'application/gpx+xml');
+};
+$('csvBtn').onclick=()=>{
+  if(!lastRide||!lastRide.log.length){toast('No GPS data in this ride');return}
+  const rows=['time_s,lat,lon,speed_kmh,lean_deg,g_long,heading_deg,alt_m'].concat(lastRide.log.map(p=>[p.t.toFixed(1),p.lat.toFixed(7),p.lon.toFixed(7),p.spd.toFixed(1),p.lean.toFixed(1),p.g.toFixed(3),p.hdg==null?'':p.hdg.toFixed(0),p.alt==null?'':p.alt.toFixed(1)].join(',')));
+  dlText('ride_'+lastRide.id+'.csv',rows.join('\n'),'text/csv');
+};
+function renderGame(){
+  const nx=RANKS.find(r=>r[0]>game.xp),b=Object.keys(game.badges);
+  $('gstat').innerHTML=`<div class="gbox"><b>${esc(rankOf(game.xp))} · ${game.xp} XP</b><p>${nx?(nx[0]-game.xp)+' XP to '+esc(nx[1]):'Top rank'} · Rides ${game.rides} · Streak ${game.streak} day(s)</p><p>${b.length?'Badges: '+b.map(n=>esc(n)+' x'+game.badges[n]).join(', '):'No badges yet. Missions: Warm up 5 km, Smooth operator 10 km with no hard brake, Corner carver 10 clean corners, Steady hand 15 min smooth score 85+, Long haul 50 km.'}</p></div>`;
+}
 
 /* one control for everything: REC button, volume keys, headset button, double tap */
 let arming=false,armTok=0,lastTog=0;
 async function toggle(){
   const t=now();if(t-lastTog<1200)return;lastTog=t;
   if(st.rec){stopRec();return}
-  if(arming){arming=false;armTok++;st.cd='';$('rec').classList.remove('arm');beep(330,250);say('Cancelled.');return}
+  if(arming){arming=false;armTok++;st.cd='';$('rec').classList.remove('arm');beep(330,250);say('cancelled');return}
   arming=true;const tok=++armTok;$('rec').classList.add('arm');
-  beep(660);await say('Get ready. Sit straight and hold the bike upright.');
-  for(const n of['3','2','1']){if(tok!==armTok)return;st.cd=n;beep(880);say(n);await wait(1000)}
+  beep(660);await say('getready');
+  for(const n of['3','2','1']){if(tok!==armTok)return;st.cd=n;beep(880);say('n'+n);await wait(1000)}
   if(tok!==armTok)return;
   zero(true);st.cd='';arming=false;$('rec').classList.remove('arm');beep(1320,200);
   const ok=await startRec();
-  if(ok){beep(1320,120);await wait(160);beep(1760,160);say('Lean set. Recording confirmed. Ride safe.')}
-  else{if(st.rec)stopRec(true);for(let i=0;i<3;i++){beep(220,250);await wait(320)}say('Warning. Recording failed. Check the phone.')}
+  if(ok){beep(1320,120);await wait(160);beep(1760,160);say('confirmed')}
+  else{if(st.rec)stopRec(true,true);for(let i=0;i<3;i++){beep(220,250);await wait(320)}say('failed')}
 }
 // watchdog: tells the rider if recording stops
 setInterval(()=>{
   if(!st.rec)return;
   const bad=!recr||recr.state!=='recording'||now()-st.lastData>6000||now()-st.vtT>5000;
-  if(bad&&!st.warned){st.warned=true;beep(220,400);say('Warning. Recording has stopped. Check the phone.')}
-  if(!bad&&st.warned){st.warned=false;say('Recording is back.')}
+  if(bad&&!st.warned){st.warned=true;beep(220,400);say('lost')}
+  if(!bad&&st.warned){st.warned=false;say('back')}
 },3000);
 // silent audio keeps the headset / Bluetooth button linked to this app
 function silentWav(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
@@ -665,7 +1031,7 @@ $('go').onclick=async()=>{
   try{await Promise.race([Promise.all([document.fonts.load('40px "Russo One"'),document.fonts.load('20px "Share Tech Mono"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   $('gate').classList.add('hide');$('ctl').classList.remove('hide');$('turn').classList.add('live');
   requestAnimationFrame(frame);mediaKeys();
-  say('Ride cam ready. Press the button to record.');
+  say('ready');
   toast('Tap REC, double tap the screen, or press a headset button',5000);
 };
 $('rec').onclick=toggle;
@@ -677,8 +1043,8 @@ $('cam').onclick=async()=>{
   camIdx=(camIdx+1)%cams.length;
   try{await startCam();toast(cams[camIdx].label||('Camera '+(camIdx+1)))}catch(e){toast('Cannot open this camera')}
 };
-const sel=['res','bit','seg','aud','burn','stamp','inv','exp','voice','hst','look','hcol'];
-$('menu').onclick=()=>{sel.forEach(n=>$('s_'+n).value=String(S[n]));renderHist();$('sheet').classList.remove('hide')};
+const sel=['res','bit','seg','aud','burn','stamp','inv','exp','voice','hst','look','hcol','map','game','boot','endc'];
+$('menu').onclick=()=>{sel.forEach(n=>$('s_'+n).value=String(S[n]));renderHist();renderGame();$('sheet').classList.remove('hide')};
 $('sx').onclick=()=>$('sheet').classList.add('hide');
 $('rx').onclick=()=>$('res').classList.add('hide');
 sel.forEach(n=>$('s_'+n).addEventListener('change',async e=>{
@@ -688,7 +1054,7 @@ sel.forEach(n=>$('s_'+n).addEventListener('change',async e=>{
   if(n==='aud'){+S.aud?startMic():stopMic()}
   if(n==='inv'){st.dl=0}
   if(n==='exp'){camTune()}
-  if(n==='voice'&&+S.voice)say('Voice guide on.')
+  if(n==='voice'&&+S.voice)say('voiceon')
 }));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

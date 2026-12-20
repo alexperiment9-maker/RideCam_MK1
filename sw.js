@@ -1,4 +1,4 @@
-const C = 'ridecam-mk1-v3';
+const C = 'ridecam-mk1-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)));
